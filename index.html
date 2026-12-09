@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lift Lab</title>
+<meta name="theme-color" content="#1a222e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lift Lab">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@700&display=swap">
+<style>
+  /* ---------- colors: edit these to restyle the whole site ---------- */
+  :root { color-scheme: dark; --bg: #1a222e; --panel: #242e3c; --fg: #eef2f7; --muted: #a3b0c2; --line: #37445a; --box: #435065;
+    --accent: #7fb0f5; --on: #111a27; --ok: #5bd19a; --bad: #ff8a84; --head: "Space Grotesk", Inter, system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.4 Inter, system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; }
+  main { max-width: 1240px; margin: 0 auto; padding: max(26px, env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom)); }
+  h1, h2, p { margin: 0; } h1 { font: 700 2.3rem/1.15 var(--head); } h2 { font-size: 1.15rem; font-weight: 700; }
+  small, .mu { color: var(--muted); font-size: .88rem; font-weight: 400; } small { display: block; }
+  a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  button, input, select { font: inherit; color: inherit; } button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .top { margin-bottom: 18px; } .top a { display: inline-block; padding: 6px 12px 6px 0; }
+  .card { background: var(--panel); border: 4px solid var(--box); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+  .card > h2 { margin-bottom: 8px; }
+  .stack { display: grid; gap: 14px; }
+  svg.ic { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  /* home */
+  .home { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
+  .home a { background: var(--panel); border: 4px solid var(--box); border-radius: 16px; padding: 20px; color: var(--fg); aspect-ratio: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+  .home a svg { color: var(--accent); } .home b { font-size: 1.35rem; display: block; }
+  .home a:hover { border-color: var(--accent); }
+  .home .add { grid-column: 1 / -1; aspect-ratio: auto; min-height: 112px; flex-direction: row; justify-content: flex-start; align-items: center; gap: 22px; background: var(--accent); border-color: var(--accent); color: var(--on); }
+  .home .add svg, .home .add small { color: var(--on); }
+  .foot { margin-top: 18px; font-size: .88rem; color: var(--muted); }
+  /* lists */
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row > :first-child { min-width: 0; } .nm { font-weight: 600; } .val { white-space: nowrap; font-size: 1.05rem; } .val b { font: 700 1.35rem var(--head); }
+  .cols { columns: 3 320px; column-gap: 16px; } .cols > .card { break-inside: avoid; margin-bottom: 16px; }
+  .g3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; align-items: start; }
+  .day { display: grid; grid-template-columns: 42px 62px 1fr; gap: 8px; align-items: baseline; padding: 9px 0; } .day + .day { border-top: 1px solid var(--line); } .rest { color: var(--muted); font-weight: 400; }
+  .sch .day > :last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; } .sch .mu { white-space: nowrap; }
+  .lh { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; } .acts { display: flex; gap: 18px; margin-top: 8px; }
+  .sets { text-align: right; font-weight: 600; } .link { background: none; border: 0; padding: 8px 0; color: var(--accent); font-weight: 600; } .link.bad { color: var(--bad); }
+  /* Edit / Delete on the log: quiet grey until hovered, red only when asking to confirm */
+  .acts { margin-top: 2px; } .acts .link { color: var(--muted); font-weight: 400; font-size: .82rem; opacity: .85; } .acts .link:hover, .acts .link:focus-visible { color: var(--fg); opacity: 1; } .acts .link[data-sure] { color: var(--bad); opacity: 1; }
+  /* analyzer */
+  .ag { display: grid; grid-template-columns: 1fr 1.35fr; gap: 16px; align-items: start; }
+  .flt { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .f { background: var(--bg); border: 2px solid var(--box); border-radius: 9px; padding: 8px 10px; min-height: 44px; min-width: 0; font-size: 16px; }
+  .ans { margin: 12px 0 8px; } .ans b { font: 700 1.7rem var(--head); color: var(--accent); }
+  .b1 { display: flex; width: 100%; align-items: center; gap: 12px; padding: 6px 0; background: none; border: 0; text-align: left; } .b1 span { width: 82px; } .b1 i { flex: 1; height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; }
+  .b1 u { display: block; height: 100%; background: var(--accent); } .b1.dim u { opacity: .4; } .b1 b { width: 34px; text-align: right; }
+  .sp { fill: none; flex: none; } .sp polyline { stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; } .sp circle { fill: currentColor; } .up { color: var(--ok); } .st { color: var(--bad); }
+  .seg { display: flex; gap: 4px; } .seg button, .chip { background: var(--bg); border: 2px solid var(--box); border-radius: 9px; padding: 7px 12px; min-height: 40px; }
+  .seg button[aria-pressed=true], .chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 700; }
+  /* add workout */
+  .form { max-width: 760px; } .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .lab { display: grid; gap: 5px; color: var(--muted); font-size: .9rem; } .lab .f { color: var(--fg); width: 100%; }
+  .two { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; }
+  .set { display: grid; grid-template-columns: 44px 1fr auto 1fr auto 40px; gap: 8px; align-items: center; margin-top: 8px; color: var(--muted); font-size: .9rem; } .set .f { width: 100%; text-align: center; color: var(--fg); font-weight: 700; font-size: 1.15rem; }
+  .x { background: none; border: 0; color: var(--muted); min-width: 40px; min-height: 44px; font-size: 1.3rem; }
+  .btn { background: var(--accent); color: var(--on); border: 0; border-radius: 12px; padding: 15px 20px; font-weight: 700; font-size: 1.05rem; width: 100%; } .btn:disabled { opacity: .6; }
+  .msg { color: var(--bad); font-weight: 600; } .msg:empty { display: none; } .note { border-color: var(--accent); }
+  input[type=number] { appearance: textfield; } input::-webkit-inner-spin-button { display: none; }
+  .set .f { padding: 8px 4px; }
+  ol { padding-left: 22px; margin: 8px 0; } li { margin: 6px 0; }
+  @media (max-width: 760px) { main { padding-left: 14px; padding-right: 14px; } h1 { font-size: 2rem; } .home { grid-template-columns: 1fr 1fr; gap: 12px; } .home a { padding: 14px; } .home b { font-size: 1.12rem; } .ag { grid-template-columns: minmax(0, 1fr); } .ag > .r { order: -1; } .two { grid-template-columns: minmax(0, 1fr); } .flt select { width: 100%; } .flt input { flex: 1; padding: 8px 6px; } .flt input[type=date] { font-size: 16px; min-width: 130px; } .flt input[type=date] ~ .link { width: 100%; text-align: left; padding: 4px 0; } }
+</style>
+</head>
+<body>
+<main id="app"><p class="mu">Loading your lifts…</p></main>
+<script>
+/* Lift Lab. Workouts live in a private GitHub repo, read and saved with the key entered on the Backup page.
+   This site holds no workouts. Every change is stored on the device first (ll-ops), then sent to the private repo. */
+const REPO_DEFAULT = 'bwik4/my-data', FILE = 'lift.json';
+const GROUPS = ['Back', 'Chest', 'Shoulders', 'Biceps', 'Triceps', 'Legs', 'Core'];
+const STALL = 4;      // sessions in a row without a new best = stalled
+const MOVING = 14;    // a new best in the last 14 days = moving up
+const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { /* storage off */ } } };
+const raw = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const token = () => raw('ll-gh-token'), repo = () => raw('ll-gh-repo') || REPO_DEFAULT;
+
+let base = { muscles: {}, workouts: [] }, ops = ls.get('ll-ops', []), D = base, loaded = false, syncing = null, syncErr = '', flash = '';
+const ui = { s: { m: 'All' }, w: { m: 'All' }, often: 'most', draft: null };
+const app = document.getElementById('app');
+
+// ---------- helpers ----------
+function h(tag, at, ...kids) {
+  const e = document.createElement(tag);
+  Object.entries(at || {}).forEach(([k, v]) => { if (v == null || v === false) return; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v); });
+  e.append(...kids.flat(9).filter((x) => x != null && x !== false)); return e;
+}
+const ICON = { add: 'M12 5v14M5 12h14', highs: 'M7 4h10v5a5 5 0 0 1-10 0zM12 14v4M8 20h8M7 6H4c0 3 1 5 3 5M17 6h3c0 3-1 5-3 5', schedule: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4', log: 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1', analyzer: 'M4 19h16M5 15l4-5 4 3 6-8' };
+function svg(cls, at, html) { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('class', cls); e.setAttribute('aria-hidden', 'true'); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); e.innerHTML = html; return e; }
+const icon = (k) => svg('ic', { viewBox: '0 0 24 24' }, `<path d="${ICON[k]}"/>`);
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = () => iso(new Date());
+const toD = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmt = (s, o = { month: 'short', day: 'numeric' }) => toD(s).toLocaleDateString('en-US', toD(s).getFullYear() !== new Date().getFullYear() && o.day ? { ...o, year: 'numeric' } : o);
+const daysAgo = (s) => Math.round((toD(today()) - toD(s)) / 864e5);
+const setTxt = (s) => s.t || `${s.w} x ${s.r}`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const isRest = (w) => /rest|cardio/i.test(w.split);
+function guess(n) {
+  n = n.toLowerCase();
+  if (/leg|squat|calf|hamstring|quad|glute|lunge|deadlift|hip/.test(n)) return 'Legs';
+  if (/crunch|plank|\bab\b|\babs\b|sit.?up/.test(n)) return 'Core';
+  if (/curl/.test(n)) return 'Biceps';
+  if (/tricep|extension|pushdown|skull|\bdips?\b/.test(n)) return 'Triceps';
+  if (/lateral|shoulder|rear delt|overhead press|face pull/.test(n)) return 'Shoulders';
+  if (/row|pull|\blat\b|shrug/.test(n)) return 'Back';
+  return 'Chest';
+}
+const muscle = (n) => D.muscles[n] || guess(n);
+function splitGroups(s) {
+  const out = new Set();
+  s.toLowerCase().split(/[^a-z]+/).forEach((t) => {
+    if (/^arms?$/.test(t)) { out.add('Biceps'); out.add('Triceps'); } else if (/^bi(cep)?s?$/.test(t)) out.add('Biceps'); else if (/^tri(cep)?s?$/.test(t)) out.add('Triceps');
+    else if (/^shoulders?$/.test(t)) out.add('Shoulders'); else if (/^legs?$/.test(t)) out.add('Legs'); else if (/^(core|abs)$/.test(t)) out.add('Core'); else if (t === 'back') out.add('Back'); else if (t === 'chest') out.add('Chest');
+  }); return out;
+}
+// one entry per lift: sessions (by day, oldest first), high, last new best
+function liftStats(skip) {
+  const m = new Map();
+  D.workouts.slice().reverse().forEach((w) => { if (w.id === skip) return; w.lifts.forEach((l) => { if (!l.sets.length) return; if (!m.has(l.name)) m.set(l.name, []); const a = m.get(l.name), last = a[a.length - 1]; if (last && last.date === w.date) last.sets.push(...l.sets); else a.push({ date: w.date, sets: l.sets.slice() }); }); });
+  return [...m].map(([name, ses]) => {
+    const past = []; let high = null, best = 0;
+    ses.forEach((s, i) => {
+      // new best = no earlier set had at least this weight for at least these reps
+      if (s.sets.some((x) => !past.some((p) => p.w >= x.w && p.r >= x.r))) best = i;
+      past.push(...s.sets);
+      s.sets.forEach((x) => { if (!high || x.w > high.w || (x.w === high.w && x.r > high.r)) high = { ...x, date: s.date }; });
+    });
+    return { name, group: muscle(name), ses, high, since: ses.length - 1 - best, bestDate: ses[best].date, last: ses[ses.length - 1] };
+  });
+}
+
+// ---------- saving ----------
+function rebuild() {
+  const ms = { ...base.muscles }, ws = new Map(base.workouts.map((w) => [w.id, w]));
+  ops.forEach((o) => { if (o.op === 'put') { ws.set(o.w.id, o.w); Object.assign(ms, o.m); } else ws.delete(o.id); });
+  D = { muscles: ms, workouts: [...ws.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1)) };
+}
+const gh = (opt = {}) => fetch(`https://api.github.com/repos/${repo()}/contents/${FILE}${opt.method ? '' : '?ref=main'}`, { cache: 'no-store', signal: AbortSignal.timeout(12000), ...opt, headers: { Authorization: `Bearer ${token()}`, Accept: 'application/vnd.github+json' } });
+const dec = (s) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), (c) => c.charCodeAt(0))));
+const enc = (o) => { let s = ''; new TextEncoder().encode(JSON.stringify(o, null, 1)).forEach((b) => { s += String.fromCharCode(b); }); return btoa(s); };
+async function ghRead() { const r = await gh(); if (!r.ok) throw new Error(r.status === 401 ? 'GitHub didn\'t accept the key' : `GitHub error ${r.status}`); const j = await r.json(); return { sha: j.sha, data: dec(j.content) }; }
+function commit(op) { ops.push({ ...op, k: `${Date.now()}-${Math.random()}` }); const ok = ls.set('ll-ops', ops); rebuild(); sync(); return ok; }
+function sync() {
+  if (!token() || !ops.length) return Promise.resolve();
+  if (syncing) return syncing;
+  syncing = (async () => {
+    try {
+      for (let i = 0; ops.length && i < 5; i++) {
+        const cur = await ghRead(); base = cur.data; rebuild();
+        const sent = new Set(ops.map((o) => o.k)), next = D;
+        const r = await gh({ method: 'PUT', body: JSON.stringify({ message: 'Lift Lab: update workouts', content: enc(next), sha: cur.sha, branch: 'main' }) });
+        if (r.status === 409) { await new Promise((z) => setTimeout(z, 800)); continue; }
+        if (!r.ok) throw new Error(r.status === 403 || r.status === 404 ? 'This key can\'t save to the repo' : `GitHub error ${r.status}`);
+        base = next; ops = ops.filter((o) => !sent.has(o.k)); ls.set('ll-ops', ops); ls.set('ll-cache', base); rebuild();
+      }
+      syncErr = ops.length ? 'GitHub was busy' : '';
+    } catch (e) { syncErr = /GitHub|key/.test(e.message) ? e.message : 'No connection'; }
+    syncing = null; if (!['add', 'backup'].includes(route()[0])) render();
+  })();
+  return syncing;
+}
+async function load() {
+  try {
+    if (token()) { try { base = (await ghRead()).data; } catch (e) { syncErr = /GitHub/.test(e.message) ? e.message : 'No connection'; } }
+    else base = null;
+    if (!base) base = ls.get('ll-cache'); else ls.set('ll-cache', base);
+  } catch (e) { base = ls.get('ll-cache'); }
+  if (!base) { base = { muscles: {}, workouts: [] }; if (!token()) { loaded = true; location.replace('#backup'); render(); return; } app.replaceChildren(h('p', { class: 'msg' }, 'Your lifts couldn\'t load. Check your connection and reload the page.')); return; }
+  rebuild(); loaded = true; render(); sync();
+}
+
+// ---------- pages ----------
+const route = () => location.hash.slice(1).split('/').map(decodeURIComponent);
+const page = (title, ...kids) => [h('header', { class: 'top' }, h('a', { href: '#' }, '‹ Home'), h('h1', null, title)), ...kids];
+const card = (title, ...kids) => h('section', { class: 'card' }, title ? h('h2', null, title) : null, ...kids);
+function backup() {
+  if (!ops.length || syncing) return null;
+  return h('p', { class: 'card note foot' }, `${plural(ops.length, 'change')} saved on this device only. `, token() ? [`${syncErr || 'Not sent yet'}. `, h('button', { class: 'link', onclick: () => sync() }, 'Try Again'), ' or '] : null, h('a', { href: '#backup' }, token() ? 'check the key' : 'Connect GitHub to back it up'));
+}
+function home() {
+  const L = liftStats(), top = L.filter((l) => l.bestDate).sort((a, b) => (a.bestDate < b.bestDate ? 1 : a.bestDate > b.bestDate ? -1 : b.ses.length - a.ses.length)).find((l) => l.ses.length >= 3 && l.high.date === l.bestDate), w = D.workouts[0], st = stalled(L).length;
+  const box = (k, t, s) => h('a', { href: `#${k}`, class: k === 'add' ? 'add' : null }, icon(k), h('span', null, h('b', null, t), h('small', null, s)));
+  return [h('h1', null, 'Lift Lab'), flash ? h('p', { class: 'foot', role: 'status' }, flash) : null, backup(), h('nav', { class: 'home' },
+    box('add', 'Add Workout', ls.get('ll-draft') ? 'Finish the one you started' : 'Enter weight and reps'), box('highs', 'Current Highs', top ? `${top.name} ${setTxt(top.high)}` : 'Best weight and reps'),
+    box('schedule', 'Schedule', w ? `${fmt(w.date, { weekday: 'long' })}, ${w.split}` : 'What you did each day'), box('log', 'Lift Log', plural(new Set(D.workouts.filter((x) => !isRest(x)).map((x) => x.date)).size, 'lift day')), box('analyzer', 'Analyzer', `${plural(st, 'lift')} stalled`)),
+  h('p', { class: 'foot' }, h('a', { href: '#backup' }, token() ? 'Backup: GitHub Connected' : 'Backup: Not Connected'))];
+}
+function highs() {
+  const L = liftStats();
+  return page('Current Highs', h('div', { class: 'cols' }, GROUPS.map((g) => { const a = L.filter((l) => l.group === g).sort((x, y) => y.ses.length - x.ses.length); return a.length ? card(g, a.map((l) => h('div', { class: 'row' }, h('span', { class: 'nm' }, l.name, h('small', null, fmt(l.high.date))), h('span', { class: 'val' }, h('b', null, String(l.high.w)), ` x ${l.high.r}`)))) : null; })));
+}
+// every week since the first workout, always 7 rows. Past days with nothing entered say "No Log".
+function schedule() {
+  const by = new Map(), now = today(), end = D.workouts.length && D.workouts[0].date > now ? D.workouts[0].date : now, out = [];
+  D.workouts.slice().reverse().forEach((w) => { if (!w.lifts.length && !w.cardio && !isRest(w)) return; if (!by.has(w.date)) by.set(w.date, []); by.get(w.date).push(w); });
+  const sun = toD(D.workouts.length ? D.workouts[D.workouts.length - 1].date : now); sun.setDate(sun.getDate() - sun.getDay());
+  for (; iso(sun) <= end; sun.setDate(sun.getDate() + 7)) {
+    const days = [6, 5, 4, 3, 2, 1, 0].map((i) => { const d = new Date(sun); d.setDate(d.getDate() + i); return iso(d); });
+    out.unshift(card(`${fmt(days[6])} to ${fmt(days[0])}`, days.map((d) => {
+      const ws = by.get(d), t = ws ? ws.map((w) => w.split).join(' + ') : d < now ? 'No Log' : '—';
+      return h('div', { class: 'day' }, h('b', null, fmt(d, { weekday: 'short' })), h('span', { class: 'mu' }, fmt(d)), h('span', { class: ws && !ws.every(isRest) ? 'nm' : 'rest', title: t }, t));
+    })));
+  }
+  return page('Schedule', h('div', { class: 'g3 sch' }, out));
+}
+function log() {
+  return page('Lift Log', flash ? h('p', { class: 'foot', role: 'status' }, flash) : null, backup(), h('div', { class: 'g3' }, D.workouts.map((w) => h('section', { class: 'card' }, h('div', { class: 'lh' }, h('h2', null, fmt(w.date, { weekday: 'long', month: 'short', day: 'numeric' })), h('span', { class: 'mu' }, w.split)),
+    w.lifts.map((l) => h('div', { class: 'row' }, h('span', null, l.name), h('span', { class: 'sets' }, l.sets.map(setTxt).join(', ')))),
+    w.cardio ? h('div', { class: 'row' }, h('span', null, w.cardio.type || 'Cardio'), h('span', { class: 'sets' }, [w.cardio.min && `${w.cardio.min} min`, w.cardio.miles && `${w.cardio.miles} miles`].filter(Boolean).join(', '))) : null,
+    !w.lifts.length && !w.cardio ? h('p', { class: 'mu' }, 'No lifts entered') : null,
+    h('div', { class: 'acts' }, h('a', { href: `#add/${encodeURIComponent(w.id)}`, class: 'link' }, 'Edit'), h('button', { class: 'link bad', onclick: (e) => { const b = e.currentTarget; if (b.dataset.sure) { commit({ op: 'del', id: w.id }); flash = `Deleted ${fmt(w.date)}, ${w.split}.`; render(); } else { b.dataset.sure = 1; b.textContent = 'Tap Again To Delete'; } } }, 'Delete'))))));
+}
+// analyzer
+const stalled = (L) => L.filter((l) => l.ses.length >= 5 && l.since >= STALL && daysAgo(l.last.date) <= 45).sort((a, b) => b.since - a.since);
+function spark(l) {
+  const v = l.ses.map((s) => Math.max(...s.sets.map((x) => x.w * (1 + x.r / 30)))), lo = Math.min(...v), r = (Math.max(...v) - lo) || 1, p = v.map((y, i) => [3 + (i * 90) / Math.max(1, v.length - 1), 26 - ((y - lo) / r) * 22]), e = p[p.length - 1];
+  return svg('sp', { width: 96, height: 30 }, `<polyline points="${p.map((x) => x.join()).join(' ')}"/><circle cx="${e[0]}" cy="${e[1]}" r="3"/>`);
+}
+function counter(kind) {
+  const S = ui[kind], box = h('section', { class: 'card' }), first = D.workouts.length ? D.workouts[D.workouts.length - 1].date : today();
+  const draw = () => {
+    const from = S.from || first, to = S.to || today(), bad = from > to, c = Object.fromEntries(GROUPS.map((g) => [g, 0])), days = new Set(), by = {}; let all = 0;
+    D.workouts.forEach((w) => {
+      if (w.date < from || w.date > to) return;
+      if (kind === 's') w.lifts.forEach((l) => { const g = muscle(l.name); c[g] += l.sets.length; all += l.sets.length; });
+      else { const gs = splitGroups(w.split); w.lifts.forEach((l) => gs.add(muscle(l.name))); if (gs.size) days.add(w.date); gs.forEach((g) => (by[g] = by[g] || new Set()).add(w.date)); }
+    });
+    if (kind === 'w') { GROUPS.forEach((g) => { c[g] = by[g] ? by[g].size : 0; }); all = days.size; }
+    const mx = Math.max(1, ...Object.values(c)), n = S.m === 'All' ? all : c[S.m], u = `${S.m === 'All' ? '' : `${S.m.toLowerCase().replace(/s$/, '')} `}${kind === 's' ? 'set' : 'workout'}${n === 1 ? '' : 's'}`;
+    ans.replaceChildren(...(bad ? ['The start date is after the end date.'] : [h('b', null, String(n)), ` ${u} from ${fmt(from)} till ${to === today() ? 'today' : fmt(to)}`]));
+    bars.replaceChildren(...GROUPS.filter((g) => g !== 'Core' || c[g]).map((g) => h('button', { class: `b1${S.m !== 'All' && S.m !== g ? ' dim' : ''}`, onclick: () => { S.m = S.m === g ? 'All' : g; sel.value = S.m; draw(); } }, h('span', null, g), h('i', null, h('u', { style: `width:${(c[g] / mx) * 100}%` })), h('b', null, String(c[g])))));
+  };
+  const name = kind === 's' ? 'Sets logged' : 'Workouts', ans = h('p', { class: 'ans', role: 'status' }), bars = h('div');
+  const sel = h('select', { class: 'f', 'aria-label': `${name} muscle`, onchange: (e) => { S.m = e.target.value; draw(); } }, h('option', { value: 'All' }, 'All Muscles'), GROUPS.map((g) => h('option', { value: g }, g))); sel.value = S.m;
+  const di = (k, d, l) => h('input', { type: 'date', class: 'f', value: S[k] || d, 'aria-label': `${name} ${l}`, onchange: (e) => { S[k] = e.target.value || null; if (!S[k]) e.target.value = d; draw(); } });
+  const a = di('from', first, 'from'), b = di('to', today(), 'till');
+  box.append(h('h2', null, kind === 's' ? 'Sets Logged' : 'Workouts Per Muscle Group'), h('div', { class: 'flt' }, sel, a, h('span', { class: 'mu' }, 'till'), b, h('button', { class: 'link', onclick: () => { S.m = 'All'; S.from = S.to = null; sel.value = 'All'; a.value = first; b.value = today(); draw(); } }, 'Reset')), ans, bars);
+  draw(); return box;
+}
+function analyzer() {
+  const L = liftStats(), st = stalled(L), up = L.filter((l) => l.ses.length >= 3 && daysAgo(l.bestDate) <= MOVING && l.since < STALL).sort((a, b) => (a.bestDate < b.bestDate ? 1 : -1));
+  const li = (l, t, c) => h('div', { class: 'row' }, h('span', { class: 'nm' }, l.name, h('small', null, t)), h('span', { class: c }, spark(l)));
+  const of = h('div'), seg = h('div', { class: 'seg' });
+  const draw = () => {
+    seg.replaceChildren(...[['most', 'Most'], ['least', 'Least']].map(([k, t]) => h('button', { 'aria-pressed': String(ui.often === k), onclick: () => { ui.often = k; draw(); } }, t)));
+    const a = L.filter((l) => ui.often === 'most' || l.ses.length >= 2).sort((x, y) => (ui.often === 'most' ? y.ses.length - x.ses.length : x.ses.length - y.ses.length || (x.last.date < y.last.date ? -1 : 1))).slice(0, 6);
+    of.replaceChildren(...a.map((l) => h('div', { class: 'row' }, h('span', { class: 'nm' }, l.name, h('small', null, `Last done ${fmt(l.last.date)}`)), h('b', null, plural(l.ses.length, 'day')))));
+  }; draw();
+  return page('Analyzer', h('div', { class: 'ag' }, h('div', { class: 'stack' },
+    card('Stalled', st.length ? st.map((l) => li(l, `No new best in ${l.since} sessions, high ${l.high.w} x ${l.high.r}`, 'st')) : h('p', { class: 'mu' }, 'Nothing is stalled.')),
+    card('Moving Up', up.length ? up.map((l) => li(l, `New best ${fmt(l.bestDate)}, high ${l.high.w} x ${l.high.r}`, 'up')) : h('p', { class: 'mu' }, `No new bests in the last ${MOVING} days.`)),
+    h('section', { class: 'card' }, h('div', { class: 'lh' }, h('h2', null, 'How Often'), seg), of)), h('div', { class: 'stack r' }, counter('s'), counter('w'))));
+}
+// add / edit workout. The draft is kept on the device, so closing the app mid-workout loses nothing.
+function add(id) {
+  const old = id && D.workouts.find((w) => w.id === id), key = old ? null : 'll-draft';
+  const X = old ? (ui.draft && ui.draft.id === id ? ui.draft : (ui.draft = JSON.parse(JSON.stringify(old)))) : (ls.get('ll-draft') || { date: today(), split: '', lifts: [], cardio: null });
+  const keep = () => { if (key) ls.set(key, X); }, L = new Map(liftStats(id).map((l) => [l.name, l]));
+  const root = h('div', { class: 'form stack' }), err = h('p', { class: 'msg', role: 'alert' });
+  const cnt = {}; D.workouts.forEach((w) => { if (!isRest(w)) cnt[w.split] = (cnt[w.split] || 0) + 1; });
+  const splits = [...Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 6), 'Rest/Cardio'];
+  const addLift = (n) => { n = n.trim().replace(/\s+/g, ' '); if (!n) return; const hit = [...L.keys()].find((k) => k.toLowerCase() === n.toLowerCase()) || n; if (!X.lifts.some((l) => l.name === hit)) X.lifts.push({ name: hit, sets: [{ w: '', r: '' }] }); keep(); draw(); const c = root.querySelectorAll('.lift'); const i = c[c.length - 1] && c[c.length - 1].querySelector('input'); if (i) i.focus(); };
+  function draw() {
+    const rest = isRest(X);
+    const date = h('input', { type: 'date', class: 'f', value: X.date, onchange: (e) => { X.date = e.target.value; keep(); } });
+    const split = h('input', { class: 'f', value: X.split, placeholder: 'Chest & Arms', onchange: (e) => { X.split = e.target.value.trim(); keep(); draw(); } });
+    const chips = h('div', { class: 'chips' }, splits.map((s) => h('button', { class: 'chip', 'aria-pressed': String(X.split === s), onclick: () => { X.split = s; keep(); draw(); } }, s)));
+    const cards = X.lifts.map((l, li) => {
+      const p = L.get(l.name);
+      return h('section', { class: 'card lift' }, h('div', { class: 'lh' }, h('span', { class: 'nm' }, l.name, h('small', null, p ? `Last time ${p.last.sets.map(setTxt).join(', ')} (${fmt(p.last.date)}). High ${p.high.w} x ${p.high.r}` : 'New lift')), h('button', { class: 'x', 'aria-label': `Remove ${l.name}`, onclick: () => { X.lifts.splice(li, 1); keep(); draw(); } }, '×')),
+        p && D.muscles[l.name] ? null : h('label', { class: 'lab' }, 'Muscle group', (() => { const s = h('select', { class: 'f', onchange: (e) => { l.g = e.target.value; keep(); } }, GROUPS.map((g) => h('option', { value: g }, g))); s.value = l.g || muscle(l.name); return s; })()),
+        l.sets.map((s, i) => { const inp = (k, t, st) => h('input', { class: 'f', type: 'number', inputmode: 'decimal', min: '0', step: st, value: s[k], 'aria-label': `${l.name} set ${i + 1} ${t}`, oninput: (e) => { s[k] = e.target.value; delete s.t; keep(); } }); return h('div', { class: 'set' }, `Set ${i + 1}`, inp('w', 'weight', 'any'), 'lb x', inp('r', 'reps', 'any'), 'reps', h('button', { class: 'x', 'aria-label': `Remove set ${i + 1}`, onclick: () => { l.sets.splice(i, 1); keep(); draw(); } }, '×')); }),
+        h('button', { class: 'link', onclick: () => { l.sets.push({ w: '', r: '' }); keep(); draw(); } }, '+ Add Set'));
+    });
+    const gs = splitGroups(X.split), sug = [...L.values()].filter((l) => (!gs.size || gs.has(l.group)) && !X.lifts.some((x) => x.name === l.name)).sort((a, b) => b.ses.length - a.ses.length).slice(0, 12);
+    const other = h('input', { class: 'f', list: 'lifts', placeholder: 'Type any lift', 'aria-label': 'Lift name', onkeydown: (e) => { if (e.key === 'Enter') addLift(other.value); } });
+    const cd = (k, t) => h('label', { class: 'lab' }, t, h('input', { class: 'f', type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: (X.cardio || {})[k] ?? '', oninput: (e) => { X.cardio = { type: 'Treadmill', ...X.cardio, [k]: e.target.value }; keep(); } }));
+    root.replaceChildren(h('section', { class: 'card' }, h('div', { class: 'two' }, h('label', { class: 'lab' }, 'Date', date), h('label', { class: 'lab' }, 'Split', split)), chips),
+      ...(rest || X.cardio ? [h('section', { class: 'card' }, h('h2', null, (X.cardio && X.cardio.type) || 'Treadmill'), h('div', { class: 'two' }, cd('min', 'Minutes'), cd('miles', 'Miles')))] : []), ...cards,
+      ...(rest && !X.lifts.length ? [] : [card('Add A Lift', h('div', { class: 'chips' }, sug.map((l) => h('button', { class: 'chip', onclick: () => addLift(l.name) }, l.name))), h('div', { class: 'flt' }, other, h('button', { class: 'chip', onclick: () => addLift(other.value) }, 'Add Lift')), h('datalist', { id: 'lifts' }, [...L.keys()].map((n) => h('option', { value: n }))))]),
+      err, h('button', { class: 'btn', onclick: save }, old ? 'Save Changes' : 'Save Workout'),
+      ...(old || !(X.split || X.lifts.length) ? [] : [h('button', { class: 'link bad', onclick: (e) => { if (e.currentTarget.dataset.sure) { ls.del('ll-draft'); render(); } else { e.currentTarget.dataset.sure = 1; e.currentTarget.textContent = 'Tap Again To Clear'; } } }, 'Clear Workout')]));
+  }
+  function save() {
+    err.textContent = '';
+    if (!X.date) { err.textContent = 'Pick a date.'; return; }
+    if (!X.split) { err.textContent = 'Pick a split, like Chest & Arms.'; return; }
+    const m = {}, lifts = [];
+    for (const l of X.lifts) {
+      const sets = [];
+      for (const s of l.sets) {
+        if (String(s.w) === '' && String(s.r) === '') continue;
+        const w = Number(s.w), r = Number(s.r);
+        if (String(s.w) === '' || !(w >= 0) || !(r > 0)) { err.textContent = `${l.name} has a set missing its weight or reps.`; return; }
+        sets.push(s.t ? { w, r, t: s.t } : { w, r });
+      }
+      if (sets.length) { lifts.push({ name: l.name, sets }); m[l.name] = l.g || muscle(l.name); }
+    }
+    const c = X.cardio && (Number(X.cardio.min) || Number(X.cardio.miles)) ? { type: X.cardio.type || 'Treadmill', min: Number(X.cardio.min) || 0, miles: Number(X.cardio.miles) || 0 } : null;
+    const w = { id: X.id || `${X.date}-${Date.now().toString(36)}`, date: X.date, split: X.split, lifts }; if (c) w.cardio = c;
+    const news = lifts.filter((l) => { const p = L.get(l.name); return p && l.sets.some((s) => s.w > p.high.w || (s.w === p.high.w && s.r > p.high.r)); }).map((l) => l.name);
+    if (!commit({ op: 'put', w, m }) && !token()) { err.textContent = 'This browser is blocking storage, so the workout can\'t be saved here. Turn off private browsing and try again.'; ops.pop(); rebuild(); return; }
+    if (key) ls.del(key); ui.draft = null;
+    flash = `Saved ${fmt(w.date)}, ${w.split}.${news.length ? ` New high: ${news.join(', ')}.` : ''}`;
+    location.hash = old ? 'log' : '';
+  }
+  draw(); return page(old ? 'Edit Workout' : 'Add Workout', root);
+}
+function backupPage() {
+  const t = h('input', { class: 'f', type: 'password', placeholder: token() ? 'Key saved. Paste a new one to replace it' : 'github_pat_…', autocomplete: 'off' }), msg = h('p', { class: 'mu', role: 'status' });
+  const go = async () => {
+    const v = t.value.trim(); if (v) { try { localStorage.setItem('ll-gh-token', v); } catch (e) { msg.textContent = 'This browser is blocking storage.'; return; } }
+    if (!token()) { msg.textContent = 'Paste your GitHub key first.'; return; }
+    msg.textContent = 'Connecting…';
+    try { base = (await ghRead()).data; rebuild(); syncErr = ''; await sync(); flash = syncErr ? '' : 'GitHub is connected.'; if (syncErr) throw new Error(syncErr); location.hash = ''; } catch (e) { msg.textContent = `${/GitHub|key/.test(e.message) ? e.message : 'No connection'}.`; }
+  };
+  return page('Backup', h('div', { class: 'form stack' }, card(null, h('p', null, 'Paste your Lift Lab key once on each device. Your workouts load from your private repo and save back to it.'), h('br'), h('label', { class: 'lab' }, 'GitHub key', t), h('br'), h('button', { class: 'btn', onclick: go }, 'Connect GitHub'), msg),
+    card('Need A Key?', h('ol', null, h('li', null, 'On github.com, open Settings, Developer settings, Personal access tokens, Fine-grained tokens, then Generate new token.'), h('li', null, 'Under Repository access, choose Only select repositories and pick your private data repo only.'), h('li', null, 'Under Permissions, set Contents to Read and write.'), h('li', null, 'Generate it, copy it and paste it above. Don\'t share it.')))));
+}
+function render() {
+  if (!loaded) return;
+  const [v, a] = route(), P = { highs, schedule, log, analyzer, add: () => add(a), backup: backupPage }[v] || home;
+  app.replaceChildren(...P().filter(Boolean));
+}
+let shown = false; // a message like "Saved" stays up until the next page change
+window.addEventListener('hashchange', () => { if (shown) flash = ''; render(); shown = !!flash; window.scrollTo(0, 0); });
+window.addEventListener('online', () => sync());
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+load();
+</script>
+</body>
+</html>
