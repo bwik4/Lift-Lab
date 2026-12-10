@@ -1,5 +1,5 @@
 // Lift Lab: keeps the app itself working offline. Workouts, nutrition, weight and pre-workouts are never stored here (they come from the private repo through the page).
-const CACHE = 'lift-lab-v5', CORE = ['./', './index.html', './editor.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'lift-lab-v6', CORE = ['./', './index.html', './editor.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

@@ -25,7 +25,7 @@
   h1, h2, p { margin: 0; } h1 { font: 700 2.3rem/1.15 var(--head); } h2 { font-size: 1.15rem; font-weight: 700; }
   small, .mu { color: var(--muted); font-size: .88rem; font-weight: 400; } small { display: block; }
   a { color: var(--accent); text-decoration: none; font-weight: 600; }
-  button, input, select { font: inherit; color: inherit; } button { cursor: pointer; }
+  button, input, select, textarea { font: inherit; color: inherit; } button { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .top { margin-bottom: 18px; } .top a { display: inline-block; padding: 6px 12px 6px 0; }
   .card { background: var(--panel); border: 4px solid var(--box); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
@@ -99,6 +99,8 @@
   .bsub { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); } .bsub > .k { color: var(--accent); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
   .blift { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; } .blift > :last-child { color: var(--muted); text-align: right; }
   .bsub .mrow { font-size: .95rem; }
+  /* journal */
+  textarea.f { resize: vertical; line-height: 1.45; } .jent { flex: 1; min-width: 0; } .jbody { margin: 6px 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
   /* up / same / down vs last time, at the bottom of a lift day */
   .cmp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 6px; } .cmp span { background: var(--bg); border-radius: 9px; padding: 6px 10px; font-size: .88rem; color: var(--muted); } .cmp b { font: 700 1.25rem var(--head); display: block; }
   .chg { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; } .chg + .chg { border-top: 1px solid var(--line); } .chg > :last-child { text-align: right; white-space: nowrap; }
@@ -137,7 +139,7 @@ function h(tag, at, ...kids) {
   e.append(...kids.flat(9).filter((x) => x != null && x !== false)); return e;
 }
 const ICON = { add: 'M12 5v14M5 12h14', highs: 'M7 4h10v5a5 5 0 0 1-10 0zM12 14v4M8 20h8M7 6H4c0 3 1 5 3 5M17 6h3c0 3-1 5-3 5', schedule: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4', log: 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1', analyzer: 'M4 19h16M5 15l4-5 4 3 6-8',
-  nut: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8', wt: 'M5 6h14l1 14H4zM9 10a3 3 0 0 1 6 0M12 10l1.5-2', pre: 'M13 3L5 14h6l-1 7 8-11h-6z', day: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' };
+  nut: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8', wt: 'M5 6h14l1 14H4zM9 10a3 3 0 0 1 6 0M12 10l1.5-2', pre: 'M13 3L5 14h6l-1 7 8-11h-6z', day: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', jrn: 'M6 3h12v18H6zM9 7h6M9 11h6M9 15h4' };
 function svg(cls, at, html) { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('class', cls); e.setAttribute('aria-hidden', 'true'); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); e.innerHTML = html; return e; }
 const icon = (k) => svg('ic', { viewBox: '0 0 24 24' }, `<path d="${ICON[k]}"/>`);
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -184,7 +186,7 @@ function liftStats(skip) {
 
 // ---------- saving ----------
 // nut = calories and macros by day, wt = morning weight by day, pre = pre-workout by day. Each is { 'YYYY-MM-DD': {...} }.
-const KINDS = ['nut', 'wt', 'pre'];
+const KINDS = ['nut', 'wt', 'pre', 'jrn']; // jrn = journal entries, keyed by id: { d, lift, text }
 function rebuild() {
   const ms = { ...base.muscles }, ws = new Map((base.workouts || []).map((w) => [w.id, w])), ex = Object.fromEntries(KINDS.map((k) => [k, { ...(base[k] || {}) }]));
   ops.forEach((o) => { if (o.op === 'put') { ws.set(o.w.id, o.w); Object.assign(ms, o.m); } else if (o.op === 'set') ex[o.t][o.d] = o.v; else if (o.op === 'unset') delete ex[o.t][o.d]; else ws.delete(o.id); });
@@ -210,7 +212,7 @@ function sync() {
       }
       syncErr = ops.length ? 'GitHub was busy' : '';
     } catch (e) { syncErr = /GitHub|key/.test(e.message) ? e.message : 'No connection'; }
-    syncing = null; if (!(['add', 'backup'].includes(route()[0]) || /-add$/.test(route()[0]))) render();
+    syncing = null; if (!(['add', 'backup', 'journal'].includes(route()[0]) || /-add$/.test(route()[0]))) render();
   })();
   return syncing;
 }
@@ -390,7 +392,33 @@ function extras() {
     box('pre-add', 'add', 'Add Pre-Workout', 'Food, pre-workout, caffeine', 'add half sm'),
     box('pre-log', 'pre', 'Pre-Workout Log', pv ? [when(p), pv.cal != null && ` ${num(pv.cal)} cal`, pv.caf != null && `${pv.cal != null ? ',' : ''} ${num(pv.caf)} mg`].filter(Boolean).join('') : 'What you had before lifting', 'short')),
   h('h2', { class: 'sec' }, 'All Together'), h('nav', { class: 'home sub', 'data-xg': 'together' },
-    box('day', 'day', 'Lift Day Breakdown', 'Lifts, pre-workout, weight and the day before', 'wide'))];
+    box('day', 'day', 'Lift Day Breakdown', 'Lifts, pre-workout, weight and the day before', 'wide')),
+  h('h2', { class: 'sec' }, 'Journal'), h('nav', { class: 'home sub', 'data-xg': 'journal' },
+    box('journal', 'jrn', 'Journal', (() => { const n = Object.keys(D.jrn).length; return n ? plural(n, 'entry').replace('entrys', 'entries') : 'Notes about a day or a lift'; })(), 'wide'))];
+}
+// journal: free notes about a day, or about one lift on that day. Newest first.
+function journal(id) {
+  const old = id && D.jrn[id], X = { d: old ? old.d : today(), lift: old ? old.lift || '' : '', text: old ? old.text : '' };
+  const lifts = liftStats().map((l) => l.name).sort();
+  const err = h('p', { class: 'msg', role: 'alert' });
+  const dt = h('input', { type: 'date', class: 'f', value: X.d, onchange: (e) => { X.d = e.target.value; } });
+  const lf = h('select', { class: 'f', onchange: (e) => { X.lift = e.target.value; } }, h('option', { value: '' }, 'Whole day'), lifts.map((n) => h('option', { value: n }, n)));
+  lf.value = X.lift;
+  const tx = h('textarea', { class: 'f jtext', rows: '6', placeholder: 'How it went, how you felt, anything to remember…', oninput: (e) => { X.text = e.target.value; } }); tx.value = X.text;
+  const save = () => {
+    err.textContent = '';
+    if (!X.d) { err.textContent = 'Pick a date.'; return; }
+    if (!X.text.trim()) { err.textContent = 'Write something first.'; return; }
+    const k = id || `${X.d}-${Date.now().toString(36)}`, v = { d: X.d, text: X.text.trim() }; if (X.lift) v.lift = X.lift;
+    if (!commit({ op: 'set', t: 'jrn', d: k, v }) && !token()) { err.textContent = 'This browser is blocking storage, so this can\'t be saved here. Turn off private browsing and try again.'; ops.pop(); rebuild(); return; }
+    flash = `Saved journal for ${fmt(X.d)}.`; if (id) location.hash = 'journal'; else render();
+  };
+  const ids = Object.keys(D.jrn).sort((a, b) => (D.jrn[a].d < D.jrn[b].d ? 1 : D.jrn[a].d > D.jrn[b].d ? -1 : a < b ? 1 : -1));
+  const entry = (k) => { const v = D.jrn[k]; return h('div', { class: 'row er' }, h('span', { class: 'jent' }, h('span', { class: 'lh' }, h('span', { class: 'nm' }, dayTxt(v.d)), v.lift ? h('span', { class: 'tag' }, v.lift) : null), h('p', { class: 'jbody' }, v.text),
+    h('div', { class: 'acts' }, h('a', { href: `#journal/${encodeURIComponent(k)}`, class: 'link' }, 'Edit'), h('button', { class: 'link bad', onclick: (e) => { const b = e.currentTarget; if (b.dataset.sure) { commit({ op: 'unset', t: 'jrn', d: k }); flash = `Deleted ${fmt(v.d)} entry.`; render(); } else { b.dataset.sure = 1; b.textContent = 'Tap Again To Delete'; } } }, 'Delete')))); };
+  return page(old ? 'Edit Journal Entry' : 'Journal', flash ? h('p', { class: 'foot', role: 'status' }, flash) : null, backup(), h('div', { class: 'form stack' },
+    h('section', { class: 'card stack' }, h('div', { class: 'm4' }, h('label', { class: 'lab' }, 'Date', dt), h('label', { class: 'lab' }, 'About', lf)), h('label', { class: 'lab' }, 'Notes', tx), err, h('button', { class: 'btn', onclick: save }, old ? 'Save Changes' : 'Save Entry')),
+    old ? null : (ids.length ? card(null, ids.map(entry)) : null)));
 }
 // add or edit one day's entry. Picking a date that already has one loads it, and saving replaces it.
 function entry(t, d) {
@@ -482,7 +510,7 @@ function backupPage() {
 function render() {
   if (!loaded) return;
   const [v, a] = route(), P = { highs, schedule, log, analyzer, add: () => add(a), backup: backupPage, day: () => breakdown(a),
-    'nut-add': () => entry('nut', a), 'wt-add': () => entry('wt', a), 'pre-add': () => entry('pre', a), 'nut-log': () => entryLog('nut'), 'wt-log': () => entryLog('wt'), 'pre-log': () => entryLog('pre') }[v] || home;
+    'nut-add': () => entry('nut', a), 'wt-add': () => entry('wt', a), 'pre-add': () => entry('pre', a), 'nut-log': () => entryLog('nut'), 'wt-log': () => entryLog('wt'), 'pre-log': () => entryLog('pre'), journal: () => journal(a) }[v] || home;
   app.replaceChildren(h('section', { 'data-page': v || 'home' }, ...P().filter(Boolean)));
 }
 let shown = false; // a message like "Saved" stays up until the next page change
