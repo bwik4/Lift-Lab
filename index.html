@@ -367,11 +367,12 @@ const macros = (v, cal) => h('span', { class: 'mrow' }, [cal && ['cal', 'cal'], 
 const FORMS = {
   nut: { title: 'Nutrition', rows: [['cal', 'Calories', 'big'], [['p', 'Protein (g)'], ['c', 'Carbs (g)'], ['f', 'Fat (g)']]], need: ['cal'], needMsg: 'Enter your calories.',
     big: (v) => v.cal != null ? [h('b', null, num(v.cal)), ' cal'] : null, detail: (v) => macros(v) },
-  wt: { title: 'Weight', rows: [['lb', 'Weight (lb)', 'big']], need: ['lb'], needMsg: 'Enter your weight.',
-    big: (v) => [h('b', null, String(v.lb)), ' lb'], detail: () => null },
+  wt: { title: 'Weight', rows: [['time', 'Time', 'time'], ['lb', 'Weight (lb)', 'big']], need: ['lb'], needMsg: 'Enter your weight.',
+    big: (v) => [h('b', null, String(v.lb)), ' lb'], detail: (v) => (v.time ? h('small', null, clock(v.time)) : null) },
   pre: { title: 'Pre-Workout', rows: [['food', 'Food', 'text'], ['drink', 'Pre-Workout', 'text'], [['cal', 'Calories'], ['p', 'Protein (g)'], ['c', 'Carbs (g)'], ['f', 'Fat (g)']], ['caf', 'Caffeine (mg)']], need: [], needMsg: 'Enter at least your food or pre-workout.',
     big: (v) => v.caf != null ? [h('b', null, num(v.caf)), ' mg'] : null, detail: (v) => [v.food ? h('small', null, v.food) : null, v.drink ? h('small', null, `Pre-Workout: ${v.drink}`) : null, macros(v, true)] },
 };
+const clock = (s) => { const [H, M] = s.split(':').map(Number); return `${H % 12 || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'AM' : 'PM'}`; };
 const fieldsOf = (t) => FORMS[t].rows.flatMap((r) => (Array.isArray(r[0]) ? r : [r]));
 function extras() {
   const t = today(), n = latest('nut'), w = latest('wt'), p = latest('pre'), nv = n && D.nut[n], pv = p && D.pre[p];
@@ -392,17 +393,19 @@ function entry(t, d) {
   const F = FORMS[t], edit = !!d, X = {}, err = h('p', { class: 'msg', role: 'alert' }), body = h('section', { class: 'card stack' });
   let date = d || today();
   const load = () => { Object.keys(X).forEach((k) => delete X[k]); Object.assign(X, D[t][date] || {}); };
-  const inp = ([k, label, kind]) => h('label', { class: `lab${kind === 'big' ? ' big' : ''}` }, label, h('input', { class: 'f', type: kind === 'text' ? 'text' : 'number', inputmode: kind === 'text' ? null : 'decimal', min: kind === 'text' ? null : '0', step: 'any', value: X[k] ?? '', oninput: (e) => { X[k] = e.target.value; } }));
-  const draw = () => body.replaceChildren(...[h('label', { class: 'lab' }, 'Date', h('input', { type: 'date', class: 'f', value: date, onchange: (e) => { date = e.target.value; load(); draw(); } })),
+  const inp = ([k, label, kind]) => h('label', { class: `lab${kind === 'big' ? ' big' : ''}` }, label, h('input', { class: 'f', type: kind === 'text' || kind === 'time' ? kind : 'number', inputmode: kind === 'text' || kind === 'time' ? null : 'decimal', min: kind === 'text' || kind === 'time' ? null : '0', step: kind === 'time' ? null : 'any', value: X[k] ?? '', oninput: (e) => { X[k] = e.target.value; } }));
+  // a time field sits to the right of the date; everything else stacks below
+  const tm = F.rows.find((r) => r[2] === 'time'), dateBox = h('label', { class: 'lab' }, 'Date', h('input', { type: 'date', class: 'f', value: date, onchange: (e) => { date = e.target.value; load(); draw(); } }));
+  const draw = () => body.replaceChildren(...[tm ? h('div', { class: 'm4' }, dateBox, inp(tm)) : dateBox,
     D[t][date] && !edit ? h('p', { class: 'mu' }, `${fmt(date)} is already logged. Saving replaces it.`) : null,
-    ...F.rows.map((r) => (Array.isArray(r[0]) ? h('div', { class: r.length === 3 ? 'm3' : 'm4' }, r.map(inp)) : inp(r)))].filter(Boolean));
+    ...F.rows.filter((r) => r !== tm).map((r) => (Array.isArray(r[0]) ? h('div', { class: r.length === 3 ? 'm3' : 'm4' }, r.map(inp)) : inp(r)))].filter(Boolean));
   const save = () => {
     err.textContent = '';
     if (!date) { err.textContent = 'Pick a date.'; return; }
     const v = {};
     for (const [k, label, kind] of fieldsOf(t)) {
       const s = String(X[k] ?? '').trim(); if (!s) continue;
-      if (kind === 'text') { v[k] = s; continue; }
+      if (kind === 'text' || kind === 'time') { v[k] = s; continue; }
       const n = Number(s); if (!(n >= 0)) { err.textContent = `${label} needs a number.`; return; } v[k] = n;
     }
     if (F.need.some((k) => v[k] == null) || !Object.keys(v).length) { err.textContent = F.needMsg; return; }
