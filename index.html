@@ -72,13 +72,41 @@
   .set .f { padding: 8px 4px; }
   ol { padding-left: 22px; margin: 8px 0; } li { margin: 6px 0; }
   @media (max-width: 760px) { main { padding-left: 14px; padding-right: 14px; } h1 { font-size: 2rem; } .home { grid-template-columns: 1fr 1fr; gap: 12px; } .home a { padding: 14px; } .home b { font-size: 1.12rem; } .ag { grid-template-columns: minmax(0, 1fr); } .ag > .r { order: -1; } .two { grid-template-columns: minmax(0, 1fr); } .flt select { width: 100%; } .flt input { flex: 1; padding: 8px 6px; } .flt input[type=date] { font-size: 16px; min-width: 130px; } .flt input[type=date] ~ .link { width: 100%; text-align: left; padding: 4px 0; } }
+
+  /* nutrition, weight, pre-workout and breakdown on the home page */
+  .sec { display: flex; align-items: center; gap: 10px; margin: 28px 0 12px; color: var(--muted); font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .sec::after { content: ""; flex: 1; height: 2px; background: var(--line); }
+  .home.sub { margin-top: 0; }
+  .home .add.half { grid-column: span 2; }
+  .home .l1 { grid-column: 1; } .home .l2 { grid-column: 3; }
+  .home a.short { grid-column: span 2; aspect-ratio: auto; min-height: 112px; flex-direction: row; justify-content: flex-start; align-items: center; gap: 22px; }
+  .home a.wide { grid-column: 1 / -1; aspect-ratio: auto; min-height: 104px; flex-direction: row; justify-content: flex-start; align-items: center; gap: 22px; }
+  /* entry pages */
+  .mrow { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; color: var(--muted); font-size: .88rem; } .mrow b { color: var(--fg); font-weight: 600; }
+  .m3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .m4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .lab.big .f { font: 700 1.6rem var(--head); text-align: center; padding: 12px; }
+  .er { align-items: flex-start; }
+  /* breakdown */
+  .bnav { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .navb { background: var(--panel); border: 2px solid var(--box); border-radius: 10px; padding: 9px 14px; color: var(--fg); font-weight: 600; white-space: nowrap; } .navb.off { opacity: .35; }
+  .dh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .dh h2 { font: 700 1.3rem var(--head); margin: 0; }
+  .tag { background: var(--accent); color: var(--on); border-radius: 8px; padding: 3px 9px; font-weight: 700; font-size: .85rem; white-space: nowrap; }
+  .bsub { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); } .bsub > .k { color: var(--accent); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+  .lift { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; } .lift > :last-child { color: var(--muted); text-align: right; }
+  .bsub .mrow { font-size: .95rem; }
+  @media (max-width: 760px) {
+    .home .add.half { grid-column: auto; min-height: 96px; gap: 12px; padding: 14px; } .home .add.half svg { width: 32px; height: 32px; }
+    .home .l1, .home .l2 { grid-column: auto; }
+    .home .add.sm, .home a.short { grid-column: auto; min-height: 84px; padding: 10px 14px; gap: 10px; } .home .add.sm svg, .home a.short svg { width: 28px; height: 28px; } .home .add.sm b, .home a.short b { font-size: 1rem; }
+    .home a.wide { min-height: 92px; gap: 16px; }
+  }
 </style>
 </head>
 <body>
 <main id="app"><p class="mu">Loading your lifts…</p></main>
 <script>
-/* Lift Lab. Workouts live in a private GitHub repo, read and saved with the key entered on the Backup page.
-   This site holds no workouts. Every change is stored on the device first (ll-ops), then sent to the private repo. */
+/* Lift Lab. Workouts, nutrition, weight and pre-workouts live in a private GitHub repo (lift.json), read and saved
+   with the key entered on the Backup page. This site holds none of that data. Every change is stored on the device first (ll-ops), then sent to the private repo. */
 const REPO_DEFAULT = 'bwik4/my-data', FILE = 'lift.json';
 const GROUPS = ['Back', 'Chest', 'Shoulders', 'Biceps', 'Triceps', 'Legs', 'Core'];
 const STALL = 4;      // sessions in a row without a new best = stalled
@@ -97,7 +125,8 @@ function h(tag, at, ...kids) {
   Object.entries(at || {}).forEach(([k, v]) => { if (v == null || v === false) return; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'value') e.value = v; else e.setAttribute(k, v === true ? '' : v); });
   e.append(...kids.flat(9).filter((x) => x != null && x !== false)); return e;
 }
-const ICON = { add: 'M12 5v14M5 12h14', highs: 'M7 4h10v5a5 5 0 0 1-10 0zM12 14v4M8 20h8M7 6H4c0 3 1 5 3 5M17 6h3c0 3-1 5-3 5', schedule: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4', log: 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1', analyzer: 'M4 19h16M5 15l4-5 4 3 6-8' };
+const ICON = { add: 'M12 5v14M5 12h14', highs: 'M7 4h10v5a5 5 0 0 1-10 0zM12 14v4M8 20h8M7 6H4c0 3 1 5 3 5M17 6h3c0 3-1 5-3 5', schedule: 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4', log: 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1', analyzer: 'M4 19h16M5 15l4-5 4 3 6-8',
+  nut: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8', wt: 'M5 6h14l1 14H4zM9 10a3 3 0 0 1 6 0M12 10l1.5-2', pre: 'M13 3L5 14h6l-1 7 8-11h-6z', day: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' };
 function svg(cls, at, html) { const e = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); e.setAttribute('class', cls); e.setAttribute('aria-hidden', 'true'); Object.entries(at).forEach(([k, v]) => e.setAttribute(k, v)); e.innerHTML = html; return e; }
 const icon = (k) => svg('ic', { viewBox: '0 0 24 24' }, `<path d="${ICON[k]}"/>`);
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -143,10 +172,12 @@ function liftStats(skip) {
 }
 
 // ---------- saving ----------
+// nut = calories and macros by day, wt = morning weight by day, pre = pre-workout by day. Each is { 'YYYY-MM-DD': {...} }.
+const KINDS = ['nut', 'wt', 'pre'];
 function rebuild() {
-  const ms = { ...base.muscles }, ws = new Map(base.workouts.map((w) => [w.id, w]));
-  ops.forEach((o) => { if (o.op === 'put') { ws.set(o.w.id, o.w); Object.assign(ms, o.m); } else ws.delete(o.id); });
-  D = { muscles: ms, workouts: [...ws.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1)) };
+  const ms = { ...base.muscles }, ws = new Map((base.workouts || []).map((w) => [w.id, w])), ex = Object.fromEntries(KINDS.map((k) => [k, { ...(base[k] || {}) }]));
+  ops.forEach((o) => { if (o.op === 'put') { ws.set(o.w.id, o.w); Object.assign(ms, o.m); } else if (o.op === 'set') ex[o.t][o.d] = o.v; else if (o.op === 'unset') delete ex[o.t][o.d]; else ws.delete(o.id); });
+  D = { ...base, ...ex, muscles: ms, workouts: [...ws.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.id < b.id ? 1 : -1)) };
 }
 const gh = (opt = {}) => fetch(`https://api.github.com/repos/${repo()}/contents/${FILE}${opt.method ? '' : '?ref=main'}`, { cache: 'no-store', signal: AbortSignal.timeout(12000), ...opt, headers: { Authorization: `Bearer ${token()}`, Accept: 'application/vnd.github+json' } });
 const dec = (s) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), (c) => c.charCodeAt(0))));
@@ -168,7 +199,7 @@ function sync() {
       }
       syncErr = ops.length ? 'GitHub was busy' : '';
     } catch (e) { syncErr = /GitHub|key/.test(e.message) ? e.message : 'No connection'; }
-    syncing = null; if (!['add', 'backup'].includes(route()[0])) render();
+    syncing = null; if (!(['add', 'backup'].includes(route()[0]) || /-add$/.test(route()[0]))) render();
   })();
   return syncing;
 }
@@ -196,6 +227,7 @@ function home() {
   return [h('h1', null, 'Lift Lab'), flash ? h('p', { class: 'foot', role: 'status' }, flash) : null, backup(), h('nav', { class: 'home' },
     box('add', 'Add Workout', ls.get('ll-draft') ? 'Finish the one you started' : 'Enter weight and reps'), box('highs', 'Current Highs', top ? `${top.name} ${setTxt(top.high)}` : 'Best weight and reps'),
     box('schedule', 'Schedule', w ? `${fmt(w.date, { weekday: 'long' })}, ${w.split}` : 'What you did each day'), box('log', 'Lift Log', plural(new Set(D.workouts.filter((x) => !isRest(x)).map((x) => x.date)).size, 'lift day')), box('analyzer', 'Analyzer', `${plural(st, 'lift')} stalled`)),
+  ...extras(),
   h('p', { class: 'foot' }, h('a', { href: '#backup' }, token() ? 'Backup: GitHub Connected' : 'Backup: Not Connected'))];
 }
 function highs() {
@@ -319,6 +351,85 @@ function add(id) {
   }
   draw(); return page(old ? 'Edit Workout' : 'Add Workout', root);
 }
+// ---------- nutrition, weight, pre-workout ----------
+const num = (n) => Number(n).toLocaleString('en-US');
+const shift = (s, n) => { const d = toD(s); d.setDate(d.getDate() + n); return iso(d); };
+const dayTxt = (d) => fmt(d, { weekday: 'short', month: 'short', day: 'numeric' });
+const latest = (t) => Object.keys(D[t]).sort().pop();
+const macros = (v, cal) => h('span', { class: 'mrow' }, [cal && ['cal', 'cal'], ['p', 'P'], ['c', 'C'], ['f', 'F']].filter((x) => x && v[x[0]] != null).map(([k, u]) => h('span', null, h('b', null, num(v[k])), ` ${u}`)));
+const FORMS = {
+  nut: { title: 'Nutrition', rows: [['cal', 'Calories', 'big'], [['p', 'Protein (g)'], ['c', 'Carbs (g)'], ['f', 'Fat (g)']]], need: ['cal'], needMsg: 'Enter your calories.',
+    big: (v) => v.cal != null ? [h('b', null, num(v.cal)), ' cal'] : null, detail: (v) => macros(v) },
+  wt: { title: 'Weight', rows: [['lb', 'Weight (lb)', 'big']], need: ['lb'], needMsg: 'Enter your weight.',
+    big: (v) => [h('b', null, String(v.lb)), ' lb'], detail: () => null },
+  pre: { title: 'Pre-Workout', rows: [['food', 'Food', 'text'], ['drink', 'Pre-Workout', 'text'], [['cal', 'Calories'], ['p', 'Protein (g)'], ['c', 'Carbs (g)'], ['f', 'Fat (g)']], ['caf', 'Caffeine (mg)']], need: [], needMsg: 'Enter at least your food or pre-workout.',
+    big: (v) => v.caf != null ? [h('b', null, num(v.caf)), ' mg'] : null, detail: (v) => [v.food ? h('small', null, v.food) : null, v.drink ? h('small', null, `Pre-Workout: ${v.drink}`) : null, macros(v, true)] },
+};
+const fieldsOf = (t) => FORMS[t].rows.flatMap((r) => (Array.isArray(r[0]) ? r : [r]));
+function extras() {
+  const t = today(), n = latest('nut'), w = latest('wt'), p = latest('pre'), nv = n && D.nut[n], pv = p && D.pre[p];
+  const box = (href, k, title, sub, cls) => h('a', { href: `#${href}`, class: cls }, icon(k), h('span', null, h('b', null, title), h('small', null, sub)));
+  const when = (d) => (d === t ? 'Today' : fmt(d));
+  return [h('h2', { class: 'sec' }, 'Nutrition & Weight'), h('nav', { class: 'home sub' },
+    box('nut-add', 'add', 'Add Nutrition', D.nut[t] ? 'Edit today' : 'Today', 'add half'), box('wt-add', 'add', 'Add Weight', D.wt[t] ? `${D.wt[t].lb} lb today` : 'This morning', 'add half'),
+    box('nut-log', 'nut', 'Nutrition Log', nv ? `${when(n)} ${nv.cal != null ? `${num(nv.cal)} cal` : ''}${nv.p != null ? `, ${nv.p} P` : ''}` : 'Calories and macros by day', 'l1'),
+    box('wt-log', 'wt', 'Weight Log', w ? `${D.wt[w].lb} lb ${w === t ? 'this morning' : fmt(w)}` : 'Weight by day', 'l2')),
+  h('h2', { class: 'sec' }, 'Pre-Workout'), h('nav', { class: 'home sub' },
+    box('pre-add', 'add', 'Add Pre-Workout', 'Food, pre-workout, caffeine', 'add half sm'),
+    box('pre-log', 'pre', 'Pre-Workout Log', pv ? [when(p), pv.cal != null && ` ${num(pv.cal)} cal`, pv.caf != null && `${pv.cal != null ? ',' : ''} ${num(pv.caf)} mg`].filter(Boolean).join('') : 'What you had before lifting', 'short')),
+  h('h2', { class: 'sec' }, 'All Together'), h('nav', { class: 'home sub' },
+    box('day', 'day', 'Lift Day Breakdown', 'Lifts, pre-workout, weight and the day before', 'wide'))];
+}
+// add or edit one day's entry. Picking a date that already has one loads it, and saving replaces it.
+function entry(t, d) {
+  const F = FORMS[t], edit = !!d, X = {}, err = h('p', { class: 'msg', role: 'alert' }), body = h('section', { class: 'card stack' });
+  let date = d || today();
+  const load = () => { Object.keys(X).forEach((k) => delete X[k]); Object.assign(X, D[t][date] || {}); };
+  const inp = ([k, label, kind]) => h('label', { class: `lab${kind === 'big' ? ' big' : ''}` }, label, h('input', { class: 'f', type: kind === 'text' ? 'text' : 'number', inputmode: kind === 'text' ? null : 'decimal', min: kind === 'text' ? null : '0', step: 'any', value: X[k] ?? '', oninput: (e) => { X[k] = e.target.value; } }));
+  const draw = () => body.replaceChildren(...[h('label', { class: 'lab' }, 'Date', h('input', { type: 'date', class: 'f', value: date, onchange: (e) => { date = e.target.value; load(); draw(); } })),
+    D[t][date] && !edit ? h('p', { class: 'mu' }, `${fmt(date)} is already logged. Saving replaces it.`) : null,
+    ...F.rows.map((r) => (Array.isArray(r[0]) ? h('div', { class: r.length === 3 ? 'm3' : 'm4' }, r.map(inp)) : inp(r)))].filter(Boolean));
+  const save = () => {
+    err.textContent = '';
+    if (!date) { err.textContent = 'Pick a date.'; return; }
+    const v = {};
+    for (const [k, label, kind] of fieldsOf(t)) {
+      const s = String(X[k] ?? '').trim(); if (!s) continue;
+      if (kind === 'text') { v[k] = s; continue; }
+      const n = Number(s); if (!(n >= 0)) { err.textContent = `${label} needs a number.`; return; } v[k] = n;
+    }
+    if (F.need.some((k) => v[k] == null) || !Object.keys(v).length) { err.textContent = F.needMsg; return; }
+    if (!commit({ op: 'set', t, d: date, v }) && !token()) { err.textContent = 'This browser is blocking storage, so this can\'t be saved here. Turn off private browsing and try again.'; ops.pop(); rebuild(); return; }
+    flash = `Saved ${F.title === 'Pre-Workout' ? 'pre-workout' : F.title.toLowerCase()} for ${fmt(date)}.`; location.hash = edit ? `${t}-log` : '';
+  };
+  load(); draw();
+  return page(edit ? `Edit ${F.title}` : `Add ${F.title}`, h('div', { class: 'form stack' }, body, err, h('button', { class: 'btn', onclick: save }, edit ? 'Save Changes' : `Save ${F.title}`)));
+}
+function entryLog(t) {
+  const F = FORMS[t], ds = Object.keys(D[t]).sort().reverse();
+  const row = (d) => { const v = D[t][d]; return h('div', { class: 'row er' }, h('span', null, h('span', { class: 'nm' }, dayTxt(d)), F.detail(v),
+    h('div', { class: 'acts' }, h('a', { href: `#${t}-add/${d}`, class: 'link' }, 'Edit'), h('button', { class: 'link bad', onclick: (e) => { const b = e.currentTarget; if (b.dataset.sure) { commit({ op: 'unset', t, d }); flash = `Deleted ${fmt(d)}.`; render(); } else { b.dataset.sure = 1; b.textContent = 'Tap Again To Delete'; } } }, 'Delete'))),
+    h('span', { class: 'val' }, F.big(v))); };
+  return page(`${F.title} Log`, flash ? h('p', { class: 'foot', role: 'status' }, flash) : null, backup(), h('div', { class: 'form' },
+    ds.length ? card(null, ds.map(row)) : card(null, h('p', { class: 'mu' }, 'Nothing logged yet. ', h('a', { href: `#${t}-add` }, `Add ${F.title}`)))));
+}
+// one lift day at a time: the lifts, that morning's pre-workout and weight, and what was eaten the day before
+function breakdown(d) {
+  const days = [...new Set(D.workouts.filter((w) => w.lifts.length).map((w) => w.date))].sort().reverse();
+  if (!days.length) return page('Lift Day Breakdown', h('div', { class: 'form' }, card(null, h('p', { class: 'mu' }, 'No lift days logged yet.'))));
+  const i = Math.max(0, days.indexOf(d)), day = days[i], ws = D.workouts.filter((w) => w.date === day).reverse(), y = shift(day, -1);
+  const lifts = ws.flatMap((w) => w.lifts), split = [...new Set(ws.filter((w) => w.lifts.length).map((w) => w.split))].join(' + ');
+  const pre = D.pre[day], nut = D.nut[y], wt = D.wt[day], none = h('p', { class: 'mu' }, 'Not logged');
+  const sub = (k, ...kids) => h('div', { class: 'bsub' }, h('div', { class: 'k' }, k), ...kids);
+  const nav = (j, t) => (j >= 0 && j < days.length ? h('a', { class: 'navb', href: `#day/${days[j]}` }, t) : h('span', { class: 'navb off' }, t));
+  return page('Lift Day Breakdown', h('div', { class: 'form' }, h('div', { class: 'bnav' }, nav(i + 1, '‹ Earlier'), h('span', { class: 'mu' }, `${days.length - i} of ${days.length}`), nav(i - 1, 'Later ›')),
+    h('section', { class: 'card' }, h('div', { class: 'dh' }, h('h2', null, dayTxt(day)), split ? h('span', { class: 'tag' }, split) : null),
+      sub('Lifts', lifts.map((l) => h('div', { class: 'lift' }, h('span', { class: 'nm' }, l.name), h('span', null, l.sets.map(setTxt).join(', '))))),
+      sub(day === today() ? 'Pre-Workout This Morning' : 'Pre-Workout', pre ? [pre.food ? h('div', { class: 'nm' }, pre.food) : null, pre.drink ? h('small', null, `Pre-Workout: ${pre.drink}`) : null,
+        h('span', { class: 'mrow' }, pre.caf != null ? h('span', null, h('b', null, num(pre.caf)), ' mg caffeine') : null, macros(pre, true).childNodes.length ? [...macros(pre, true).childNodes] : null)] : none),
+      sub(`${day === today() ? 'Ate Yesterday' : 'Ate The Day Before'} (${dayTxt(y)})`, nut ? macros(nut, true) : none),
+      sub('Morning Weight', wt ? h('span', { class: 'val' }, h('b', null, String(wt.lb)), ' lb') : none))));
+}
 function backupPage() {
   const t = h('input', { class: 'f', type: 'password', placeholder: token() ? 'Key saved. Paste a new one to replace it' : 'github_pat_…', autocomplete: 'off' }), msg = h('p', { class: 'mu', role: 'status' });
   const go = async () => {
@@ -327,12 +438,13 @@ function backupPage() {
     msg.textContent = 'Connecting…';
     try { base = (await ghRead()).data; rebuild(); syncErr = ''; await sync(); flash = syncErr ? '' : 'GitHub is connected.'; if (syncErr) throw new Error(syncErr); location.hash = ''; } catch (e) { msg.textContent = `${/GitHub|key/.test(e.message) ? e.message : 'No connection'}.`; }
   };
-  return page('Backup', h('div', { class: 'form stack' }, card(null, h('p', null, 'Paste your Lift Lab key once on each device. Your workouts load from your private repo and save back to it.'), h('br'), h('label', { class: 'lab' }, 'GitHub key', t), h('br'), h('button', { class: 'btn', onclick: go }, 'Connect GitHub'), msg),
+  return page('Backup', h('div', { class: 'form stack' }, card(null, h('p', null, 'Paste your Lift Lab key once on each device. Your workouts, nutrition, weight and pre-workouts load from your private repo and save back to it.'), h('br'), h('label', { class: 'lab' }, 'GitHub key', t), h('br'), h('button', { class: 'btn', onclick: go }, 'Connect GitHub'), msg),
     card('Need A Key?', h('ol', null, h('li', null, 'On github.com, open Settings, Developer settings, Personal access tokens, Fine-grained tokens, then Generate new token.'), h('li', null, 'Under Repository access, choose Only select repositories and pick your private data repo only.'), h('li', null, 'Under Permissions, set Contents to Read and write.'), h('li', null, 'Generate it, copy it and paste it above. Don\'t share it.')))));
 }
 function render() {
   if (!loaded) return;
-  const [v, a] = route(), P = { highs, schedule, log, analyzer, add: () => add(a), backup: backupPage }[v] || home;
+  const [v, a] = route(), P = { highs, schedule, log, analyzer, add: () => add(a), backup: backupPage, day: () => breakdown(a),
+    'nut-add': () => entry('nut', a), 'wt-add': () => entry('wt', a), 'pre-add': () => entry('pre', a), 'nut-log': () => entryLog('nut'), 'wt-log': () => entryLog('wt'), 'pre-log': () => entryLog('pre') }[v] || home;
   app.replaceChildren(...P().filter(Boolean));
 }
 let shown = false; // a message like "Saved" stays up until the next page change
