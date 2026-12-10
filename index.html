@@ -414,8 +414,8 @@ function entry(t, d) {
 }
 function entryLog(t) {
   const F = FORMS[t], ds = Object.keys(D[t]).sort().reverse();
-  // nutrition lists every day from the first entry on, so a skipped day shows "No Log" (today only once it's logged)
-  if (t === 'nut' && ds.length) { const first = ds[ds.length - 1], last = ds[0] > today() ? ds[0] : today(); ds.length = 0; for (let d = last; d >= first; d = shift(d, -1)) if (D[t][d] || d < today()) ds.push(d); }
+  // nutrition and weight list every day from the first entry on, so a skipped day shows "No Log" (today only once it's logged)
+  if ((t === 'nut' || t === 'wt') && ds.length) { const first = ds[ds.length - 1], last = ds[0] > today() ? ds[0] : today(); ds.length = 0; for (let d = last; d >= first; d = shift(d, -1)) if (D[t][d] || d < today()) ds.push(d); }
   const row = (d) => { const v = D[t][d]; if (!v) return h('div', { class: 'row' }, h('span', { class: 'nm' }, dayTxt(d)), h('span', { class: 'rest' }, 'No Log')); return h('div', { class: 'row er' }, h('span', null, h('span', { class: 'nm' }, dayTxt(d)), F.detail(v),
     h('div', { class: 'acts' }, h('a', { href: `#${t}-add/${d}`, class: 'link' }, 'Edit'), h('button', { class: 'link bad', onclick: (e) => { const b = e.currentTarget; if (b.dataset.sure) { commit({ op: 'unset', t, d }); flash = `Deleted ${fmt(d)}.`; render(); } else { b.dataset.sure = 1; b.textContent = 'Tap Again To Delete'; } } }, 'Delete'))),
     h('span', { class: 'val' }, F.big(v))); };
