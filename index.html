@@ -20,7 +20,7 @@
     --accent: #7fb0f5; --on: #111a27; --ok: #5bd19a; --bad: #ff8a84; --head: "Space Grotesk", Inter, system-ui, sans-serif; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.4 Inter, system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; }
-  main { max-width: 1240px; margin: 0 auto; padding: max(26px, env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom)); }
+  main { margin: 0 auto; padding: max(26px, env(safe-area-inset-top)) 32px calc(40px + env(safe-area-inset-bottom)); }
   h1, h2, p { margin: 0; } h1 { font: 700 2.3rem/1.15 var(--head); } h2 { font-size: 1.15rem; font-weight: 700; }
   small, .mu { color: var(--muted); font-size: .88rem; font-weight: 400; } small { display: block; }
   a { color: var(--accent); text-decoration: none; font-weight: 600; }
@@ -62,9 +62,10 @@
   .seg { display: flex; gap: 4px; } .seg button, .chip { background: var(--bg); border: 2px solid var(--box); border-radius: 9px; padding: 7px 12px; min-height: 40px; }
   .seg button[aria-pressed=true], .chip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on); font-weight: 700; }
   /* add workout */
-  .form { max-width: 760px; } .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .lab { display: grid; gap: 5px; color: var(--muted); font-size: .9rem; } .lab .f { color: var(--fg); width: 100%; }
+  .form { width: 100%; } .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .lab { display: grid; gap: 5px; color: var(--muted); font-size: .9rem; } .lab .f { color: var(--fg); width: 100%; }
   .two { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; }
-  .set { display: grid; grid-template-columns: 44px 1fr auto 1fr auto 40px; gap: 8px; align-items: center; margin-top: 8px; color: var(--muted); font-size: .9rem; } .set .f { width: 100%; text-align: center; color: var(--fg); font-weight: 700; font-size: 1.15rem; }
+  .lname { font: 700 1.2rem var(--head); }
+  .set { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto minmax(0, 1fr) auto 44px; gap: 10px; align-items: center; margin-top: 8px; color: var(--muted); font-size: .9rem; } .set .f { width: 100%; text-align: center; color: var(--fg); font-weight: 700; font-size: 1.15rem; }
   .x { background: none; border: 0; color: var(--muted); min-width: 40px; min-height: 44px; font-size: 1.3rem; }
   .btn { background: var(--accent); color: var(--on); border: 0; border-radius: 12px; padding: 15px 20px; font-weight: 700; font-size: 1.05rem; width: 100%; } .btn:disabled { opacity: .6; }
   .msg { color: var(--bad); font-weight: 600; } .msg:empty { display: none; } .note { border-color: var(--accent); }
@@ -78,7 +79,8 @@
   .sec::after { content: ""; flex: 1; height: 2px; background: var(--line); }
   .home.sub { margin-top: 0; }
   .home .add.half { grid-column: span 2; }
-  .home .l1 { grid-column: 1; } .home .l2 { grid-column: 3; }
+  .home .l1 { grid-column: 1 / span 2; } .home .l2 { grid-column: 3 / span 2; }
+  @media (min-width: 1100px) { .home a { aspect-ratio: auto; min-height: 220px; } }
   .home a.short { grid-column: span 2; aspect-ratio: auto; min-height: 112px; flex-direction: row; justify-content: flex-start; align-items: center; gap: 22px; }
   .home a.wide { grid-column: 1 / -1; aspect-ratio: auto; min-height: 104px; flex-direction: row; justify-content: flex-start; align-items: center; gap: 22px; }
   /* entry pages */
@@ -92,7 +94,7 @@
   .dh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .dh h2 { font: 700 1.3rem var(--head); margin: 0; }
   .tag { background: var(--accent); color: var(--on); border-radius: 8px; padding: 3px 9px; font-weight: 700; font-size: .85rem; white-space: nowrap; }
   .bsub { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); } .bsub > .k { color: var(--accent); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
-  .lift { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; } .lift > :last-child { color: var(--muted); text-align: right; }
+  .blift { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; } .blift > :last-child { color: var(--muted); text-align: right; }
   .bsub .mrow { font-size: .95rem; }
   /* up / same / down vs last time, at the bottom of a lift day */
   .cmp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 6px; } .cmp span { background: var(--bg); border-radius: 9px; padding: 6px 10px; font-size: .88rem; color: var(--muted); } .cmp b { font: 700 1.25rem var(--head); display: block; }
@@ -317,7 +319,7 @@ function add(id) {
     const chips = h('div', { class: 'chips' }, splits.map((s) => h('button', { class: 'chip', 'aria-pressed': String(X.split === s), onclick: () => { X.split = s; keep(); draw(); } }, s)));
     const cards = X.lifts.map((l, li) => {
       const p = L.get(l.name);
-      return h('section', { class: 'card lift' }, h('div', { class: 'lh' }, h('span', { class: 'nm' }, l.name, h('small', null, p ? `Last time ${p.last.sets.map(setTxt).join(', ')} (${fmt(p.last.date)}). High ${p.high.w} x ${p.high.r}` : 'New lift')), h('button', { class: 'x', 'aria-label': `Remove ${l.name}`, onclick: () => { X.lifts.splice(li, 1); keep(); draw(); } }, '×')),
+      return h('section', { class: 'card lift' }, h('div', { class: 'lh' }, h('span', { class: 'nm lname' }, l.name), h('button', { class: 'x', 'aria-label': `Remove ${l.name}`, onclick: () => { X.lifts.splice(li, 1); keep(); draw(); } }, '×')),
         p && D.muscles[l.name] ? null : h('label', { class: 'lab' }, 'Muscle group', (() => { const s = h('select', { class: 'f', onchange: (e) => { l.g = e.target.value; keep(); } }, GROUPS.map((g) => h('option', { value: g }, g))); s.value = l.g || muscle(l.name); return s; })()),
         l.sets.map((s, i) => { const inp = (k, t, st) => h('input', { class: 'f', type: 'number', inputmode: 'decimal', min: '0', step: st, value: s[k], 'aria-label': `${l.name} set ${i + 1} ${t}`, oninput: (e) => { s[k] = e.target.value; delete s.t; keep(); } }); return h('div', { class: 'set' }, `Set ${i + 1}`, inp('w', 'weight', 'any'), 'lb x', inp('r', 'reps', 'any'), 'reps', h('button', { class: 'x', 'aria-label': `Remove set ${i + 1}`, onclick: () => { l.sets.splice(i, 1); keep(); draw(); } }, '×')); }),
         h('button', { class: 'link', onclick: () => { l.sets.push({ w: '', r: '' }); keep(); draw(); } }, '+ Add Set'));
@@ -431,7 +433,7 @@ function breakdown(d) {
   const nav = (j, t) => (j >= 0 && j < days.length ? h('a', { class: 'navb', href: `#day/${days[j]}` }, t) : h('span', { class: 'navb off' }, t));
   return page('Lift Day Breakdown', h('div', { class: 'form' }, h('div', { class: 'bnav' }, nav(i + 1, '‹ Earlier'), h('span', { class: 'mu' }, `${days.length - i} of ${days.length}`), nav(i - 1, 'Later ›')),
     h('section', { class: 'card' }, h('div', { class: 'dh' }, h('h2', null, dayTxt(day)), split ? h('span', { class: 'tag' }, split) : null),
-      sub('Lifts', lifts.map((l) => h('div', { class: 'lift' }, h('span', { class: 'nm' }, l.name), h('span', null, l.sets.map(setTxt).join(', '))))),
+      sub('Lifts', lifts.map((l) => h('div', { class: 'blift' }, h('span', { class: 'nm' }, l.name), h('span', null, l.sets.map(setTxt).join(', '))))),
       sub(day === today() ? 'Pre-Workout This Morning' : 'Pre-Workout', pre ? [pre.food ? h('div', { class: 'nm' }, pre.food) : null, pre.drink ? h('small', null, `Pre-Workout: ${pre.drink}`) : null,
         h('span', { class: 'mrow' }, pre.caf != null ? h('span', null, h('b', null, num(pre.caf)), ' mg caffeine') : null, macros(pre, true).childNodes.length ? [...macros(pre, true).childNodes] : null)] : none()),
       sub(`${day === today() ? 'Ate Yesterday' : 'Ate The Day Before'} (${dayTxt(y)})`, nut ? macros(nut, true) : none()),
