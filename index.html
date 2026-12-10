@@ -402,14 +402,15 @@ function journal(id) {
   const lifts = liftStats().map((l) => l.name).sort();
   const err = h('p', { class: 'msg', role: 'alert' });
   const dt = h('input', { type: 'date', class: 'f', value: X.d, onchange: (e) => { X.d = e.target.value; } });
-  const lf = h('select', { class: 'f', onchange: (e) => { X.lift = e.target.value; } }, h('option', { value: '' }, 'Whole day'), lifts.map((n) => h('option', { value: n }, n)));
-  lf.value = X.lift;
+  // anything you want: a lift, "Whole day", "Sleep"... your lifts are offered as suggestions while you type
+  const lf = h('input', { type: 'text', class: 'f', list: 'jlifts', value: X.lift, placeholder: 'Anything', oninput: (e) => { X.lift = e.target.value; } });
+  const dl = h('datalist', { id: 'jlifts' }, lifts.map((n) => h('option', { value: n })));
   const tx = h('textarea', { class: 'f jtext', rows: '6', placeholder: 'How it went, how you felt, anything to remember…', oninput: (e) => { X.text = e.target.value; } }); tx.value = X.text;
   const save = () => {
     err.textContent = '';
     if (!X.d) { err.textContent = 'Pick a date.'; return; }
     if (!X.text.trim()) { err.textContent = 'Write something first.'; return; }
-    const k = id || `${X.d}-${Date.now().toString(36)}`, v = { d: X.d, text: X.text.trim() }; if (X.lift) v.lift = X.lift;
+    const k = id || `${X.d}-${Date.now().toString(36)}`, v = { d: X.d, text: X.text.trim() }, about = X.lift.trim(); if (about) v.lift = about;
     if (!commit({ op: 'set', t: 'jrn', d: k, v }) && !token()) { err.textContent = 'This browser is blocking storage, so this can\'t be saved here. Turn off private browsing and try again.'; ops.pop(); rebuild(); return; }
     flash = `Saved journal for ${fmt(X.d)}.`; if (id) location.hash = 'journal'; else render();
   };
@@ -417,7 +418,7 @@ function journal(id) {
   const entry = (k) => { const v = D.jrn[k]; return h('div', { class: 'row er' }, h('span', { class: 'jent' }, h('span', { class: 'lh' }, h('span', { class: 'nm' }, dayTxt(v.d)), v.lift ? h('span', { class: 'tag' }, v.lift) : null), h('p', { class: 'jbody' }, v.text),
     h('div', { class: 'acts' }, h('a', { href: `#journal/${encodeURIComponent(k)}`, class: 'link' }, 'Edit'), h('button', { class: 'link bad', onclick: (e) => { const b = e.currentTarget; if (b.dataset.sure) { commit({ op: 'unset', t: 'jrn', d: k }); flash = `Deleted ${fmt(v.d)} entry.`; render(); } else { b.dataset.sure = 1; b.textContent = 'Tap Again To Delete'; } } }, 'Delete')))); };
   return page(old ? 'Edit Journal Entry' : 'Journal', flash ? h('p', { class: 'foot', role: 'status' }, flash) : null, backup(), h('div', { class: 'form stack' },
-    h('section', { class: 'card stack' }, h('div', { class: 'm4' }, h('label', { class: 'lab' }, 'Date', dt), h('label', { class: 'lab' }, 'About', lf)), h('label', { class: 'lab' }, 'Notes', tx), err, h('button', { class: 'btn', onclick: save }, old ? 'Save Changes' : 'Save Entry')),
+    h('section', { class: 'card stack' }, h('div', { class: 'm4' }, h('label', { class: 'lab' }, 'Date', dt), h('label', { class: 'lab' }, 'About', lf, dl)), h('label', { class: 'lab' }, 'Notes', tx), err, h('button', { class: 'btn', onclick: save }, old ? 'Save Changes' : 'Save Entry')),
     old ? null : (ids.length ? card(null, ids.map(entry)) : null)));
 }
 // add or edit one day's entry. Picking a date that already has one loads it, and saving replaces it.
