@@ -17,9 +17,10 @@
 <style>
   /* ---------- colors: edit these to restyle the whole site ---------- */
   :root { color-scheme: dark; --bg: #1a222e; --panel: #242e3c; --fg: #eef2f7; --muted: #a3b0c2; --line: #37445a; --box: #435065;
-    --accent: #7fb0f5; --on: #111a27; --ok: #5bd19a; --bad: #ff8a84; --head: "Space Grotesk", Inter, system-ui, sans-serif; }
+    --accent: #7fb0f5; --on: #111a27; --ok: #5bd19a; --bad: #ff8a84; --radius: 14px;
+    --head: var(--serif, "Space Grotesk", Inter, system-ui, sans-serif); --body: var(--font, Inter, system-ui, -apple-system, sans-serif); }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.4 Inter, system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.4 var(--body); font-variant-numeric: tabular-nums; }
   main { margin: 0 auto; padding: max(26px, env(safe-area-inset-top)) 32px calc(40px + env(safe-area-inset-bottom)); }
   h1, h2, p { margin: 0; } h1 { font: 700 2.3rem/1.15 var(--head); } h2 { font-size: 1.15rem; font-weight: 700; }
   small, .mu { color: var(--muted); font-size: .88rem; font-weight: 400; } small { display: block; }
@@ -27,13 +28,13 @@
   button, input, select { font: inherit; color: inherit; } button { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .top { margin-bottom: 18px; } .top a { display: inline-block; padding: 6px 12px 6px 0; }
-  .card { background: var(--panel); border: 4px solid var(--box); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+  .card { background: var(--panel); border: 4px solid var(--box); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
   .card > h2 { margin-bottom: 8px; }
   .stack { display: grid; gap: 14px; }
   svg.ic { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
   /* home */
   .home { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
-  .home a { background: var(--panel); border: 4px solid var(--box); border-radius: 16px; padding: 20px; color: var(--fg); aspect-ratio: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+  .home a { background: var(--panel); border: 4px solid var(--box); border-radius: calc(var(--radius) + 2px); padding: 20px; color: var(--fg); aspect-ratio: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
   .home a svg { color: var(--accent); } .home b { font-size: 1.35rem; display: block; }
   .home a:hover { border-color: var(--accent); }
   .home .add { grid-column: 1 / -1; aspect-ratio: auto; min-height: 112px; flex-direction: row; justify-content: flex-start; align-items: center; gap: 22px; background: var(--accent); border-color: var(--accent); color: var(--on); }
@@ -74,6 +75,8 @@
   ol { padding-left: 22px; margin: 8px 0; } li { margin: 6px 0; }
   @media (max-width: 760px) { main { padding-left: 14px; padding-right: 14px; } h1 { font-size: 2rem; } .home { grid-template-columns: 1fr 1fr; gap: 12px; } .home a { padding: 14px; } .home b { font-size: 1.12rem; } .ag { grid-template-columns: minmax(0, 1fr); } .ag > .r { order: -1; } .two { grid-template-columns: minmax(0, 1fr); } .flt select { width: 100%; } .flt input { flex: 1; padding: 8px 6px; } .flt input[type=date] { font-size: 16px; min-width: 130px; } .flt input[type=date] ~ .link { width: 100%; text-align: left; padding: 4px 0; } }
 
+  .site-foot { padding: 0 32px calc(24px + env(safe-area-inset-bottom)); color: var(--muted); font-size: .85rem; } .site-foot button { color: var(--accent); }
+  @media (max-width: 760px) { .site-foot { padding-left: 14px; padding-right: 14px; } }
   /* nutrition, weight, pre-workout and breakdown on the home page */
   .sec { display: flex; align-items: center; gap: 10px; margin: 28px 0 12px; color: var(--muted); font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
   .sec::after { content: ""; flex: 1; height: 2px; background: var(--line); }
@@ -111,6 +114,7 @@
 </head>
 <body>
 <main id="app"><p class="mu">Loading your lifts…</p></main>
+<footer class="site-foot">Lift Lab</footer>
 <script>
 /* Lift Lab. Workouts, nutrition, weight and pre-workouts live in a private GitHub repo (lift.json), read and saved
    with the key entered on the Backup page. This site holds none of that data. Every change is stored on the device first (ll-ops), then sent to the private repo. */
@@ -231,7 +235,7 @@ function backup() {
 function home() {
   const L = liftStats(), top = L.filter((l) => l.bestDate).sort((a, b) => (a.bestDate < b.bestDate ? 1 : a.bestDate > b.bestDate ? -1 : b.ses.length - a.ses.length)).find((l) => l.ses.length >= 3 && l.high.date === l.bestDate), w = D.workouts[0], st = stalled(L).length;
   const box = (k, t, s) => h('a', { href: `#${k}`, class: k === 'add' ? 'add' : null }, icon(k), h('span', null, h('b', null, t), h('small', null, s)));
-  return [h('h1', null, 'Lift Lab'), flash ? h('p', { class: 'foot', role: 'status' }, flash) : null, backup(), h('nav', { class: 'home' },
+  return [h('h1', { class: 'site' }, 'Lift Lab'), flash ? h('p', { class: 'foot', role: 'status' }, flash) : null, backup(), h('nav', { class: 'home', 'data-xg': 'lifting' },
     box('add', 'Add Workout', ls.get('ll-draft') ? 'Finish the one you started' : 'Enter weight and reps'), box('highs', 'Current Highs', top ? `${top.name} ${setTxt(top.high)}` : 'Best weight and reps'),
     box('schedule', 'Schedule', w ? `${fmt(w.date, { weekday: 'long' })}, ${w.split}` : 'What you did each day'), box('log', 'Lift Log', plural(new Set(D.workouts.filter((x) => !isRest(x)).map((x) => x.date)).size, 'lift day')), box('analyzer', 'Analyzer', `${plural(st, 'lift')} stalled`)),
   ...extras(),
@@ -378,14 +382,14 @@ function extras() {
   const t = today(), n = latest('nut'), w = latest('wt'), p = latest('pre'), nv = n && D.nut[n], pv = p && D.pre[p];
   const box = (href, k, title, sub, cls) => h('a', { href: `#${href}`, class: cls }, icon(k), h('span', null, h('b', null, title), h('small', null, sub)));
   const when = (d) => (d === t ? 'Today' : fmt(d));
-  return [h('h2', { class: 'sec' }, 'Nutrition & Weight'), h('nav', { class: 'home sub' },
+  return [h('h2', { class: 'sec' }, 'Nutrition & Weight'), h('nav', { class: 'home sub', 'data-xg': 'nutrition' },
     box('nut-add', 'add', 'Add Nutrition', D.nut[t] ? 'Edit today' : 'Today', 'add half'), box('wt-add', 'add', 'Add Weight', D.wt[t] ? `${D.wt[t].lb} lb today` : 'This morning', 'add half'),
     box('nut-log', 'nut', 'Nutrition Log', nv ? `${when(n)} ${nv.cal != null ? `${num(nv.cal)} cal` : ''}${nv.p != null ? `, ${nv.p} P` : ''}` : 'Calories and macros by day', 'l1'),
     box('wt-log', 'wt', 'Weight Log', w ? `${D.wt[w].lb} lb ${w === t ? 'this morning' : fmt(w)}` : 'Weight by day', 'l2')),
-  h('h2', { class: 'sec' }, 'Pre-Workout'), h('nav', { class: 'home sub' },
+  h('h2', { class: 'sec' }, 'Pre-Workout'), h('nav', { class: 'home sub', 'data-xg': 'pre-workout' },
     box('pre-add', 'add', 'Add Pre-Workout', 'Food, pre-workout, caffeine', 'add half sm'),
     box('pre-log', 'pre', 'Pre-Workout Log', pv ? [when(p), pv.cal != null && ` ${num(pv.cal)} cal`, pv.caf != null && `${pv.cal != null ? ',' : ''} ${num(pv.caf)} mg`].filter(Boolean).join('') : 'What you had before lifting', 'short')),
-  h('h2', { class: 'sec' }, 'All Together'), h('nav', { class: 'home sub' },
+  h('h2', { class: 'sec' }, 'All Together'), h('nav', { class: 'home sub', 'data-xg': 'together' },
     box('day', 'day', 'Lift Day Breakdown', 'Lifts, pre-workout, weight and the day before', 'wide'))];
 }
 // add or edit one day's entry. Picking a date that already has one loads it, and saving replaces it.
@@ -479,7 +483,7 @@ function render() {
   if (!loaded) return;
   const [v, a] = route(), P = { highs, schedule, log, analyzer, add: () => add(a), backup: backupPage, day: () => breakdown(a),
     'nut-add': () => entry('nut', a), 'wt-add': () => entry('wt', a), 'pre-add': () => entry('pre', a), 'nut-log': () => entryLog('nut'), 'wt-log': () => entryLog('wt'), 'pre-log': () => entryLog('pre') }[v] || home;
-  app.replaceChildren(...P().filter(Boolean));
+  app.replaceChildren(h('section', { 'data-page': v || 'home' }, ...P().filter(Boolean)));
 }
 let shown = false; // a message like "Saved" stays up until the next page change
 window.addEventListener('hashchange', () => { if (shown) flash = ''; render(); shown = !!flash; window.scrollTo(0, 0); });
@@ -487,5 +491,6 @@ window.addEventListener('online', () => sync());
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 load();
 </script>
+<script src="editor.js"></script>
 </body>
 </html>
