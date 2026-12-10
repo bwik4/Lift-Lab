@@ -94,6 +94,11 @@
   .bsub { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); } .bsub > .k { color: var(--accent); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
   .lift { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; } .lift > :last-child { color: var(--muted); text-align: right; }
   .bsub .mrow { font-size: .95rem; }
+  /* up / same / down vs last time, at the bottom of a lift day */
+  .cmp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 6px; } .cmp span { background: var(--bg); border-radius: 9px; padding: 6px 10px; font-size: .88rem; color: var(--muted); } .cmp b { font: 700 1.25rem var(--head); display: block; }
+  .chg { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; } .chg + .chg { border-top: 1px solid var(--line); } .chg > :last-child { text-align: right; white-space: nowrap; }
+  .cmp .up b { color: var(--ok); } .cmp .dn b { color: var(--bad); }
+  .chg .d { font-weight: 700; } .chg .eq, .cmp .eq b { color: var(--muted); } .dn { color: var(--bad); }
   @media (max-width: 760px) {
     .home .add.half { grid-column: auto; min-height: 96px; gap: 12px; padding: 14px; } .home .add.half svg { width: 32px; height: 32px; }
     .home .l1, .home .l2 { grid-column: auto; }
@@ -421,16 +426,38 @@ function breakdown(d) {
   if (!days.length) return page('Lift Day Breakdown', h('div', { class: 'form' }, card(null, h('p', { class: 'mu' }, 'No lift days logged yet.'))));
   const i = Math.max(0, days.indexOf(d)), day = days[i], ws = D.workouts.filter((w) => w.date === day).reverse(), y = shift(day, -1);
   const lifts = ws.flatMap((w) => w.lifts), split = [...new Set(ws.filter((w) => w.lifts.length).map((w) => w.split))].join(' + ');
-  const pre = D.pre[day], nut = D.nut[y], wt = D.wt[day], none = h('p', { class: 'mu' }, 'Not logged');
+  const pre = D.pre[day], nut = D.nut[y], wt = D.wt[day], none = () => h('p', { class: 'mu' }, 'Not logged');
   const sub = (k, ...kids) => h('div', { class: 'bsub' }, h('div', { class: 'k' }, k), ...kids);
   const nav = (j, t) => (j >= 0 && j < days.length ? h('a', { class: 'navb', href: `#day/${days[j]}` }, t) : h('span', { class: 'navb off' }, t));
   return page('Lift Day Breakdown', h('div', { class: 'form' }, h('div', { class: 'bnav' }, nav(i + 1, '‹ Earlier'), h('span', { class: 'mu' }, `${days.length - i} of ${days.length}`), nav(i - 1, 'Later ›')),
     h('section', { class: 'card' }, h('div', { class: 'dh' }, h('h2', null, dayTxt(day)), split ? h('span', { class: 'tag' }, split) : null),
       sub('Lifts', lifts.map((l) => h('div', { class: 'lift' }, h('span', { class: 'nm' }, l.name), h('span', null, l.sets.map(setTxt).join(', '))))),
       sub(day === today() ? 'Pre-Workout This Morning' : 'Pre-Workout', pre ? [pre.food ? h('div', { class: 'nm' }, pre.food) : null, pre.drink ? h('small', null, `Pre-Workout: ${pre.drink}`) : null,
-        h('span', { class: 'mrow' }, pre.caf != null ? h('span', null, h('b', null, num(pre.caf)), ' mg caffeine') : null, macros(pre, true).childNodes.length ? [...macros(pre, true).childNodes] : null)] : none),
-      sub(`${day === today() ? 'Ate Yesterday' : 'Ate The Day Before'} (${dayTxt(y)})`, nut ? macros(nut, true) : none),
-      sub('Morning Weight', wt ? h('span', { class: 'val' }, h('b', null, String(wt.lb)), ' lb') : none))));
+        h('span', { class: 'mrow' }, pre.caf != null ? h('span', null, h('b', null, num(pre.caf)), ' mg caffeine') : null, macros(pre, true).childNodes.length ? [...macros(pre, true).childNodes] : null)] : none()),
+      sub(`${day === today() ? 'Ate Yesterday' : 'Ate The Day Before'} (${dayTxt(y)})`, nut ? macros(nut, true) : none()),
+      sub('Morning Weight', wt ? h('span', { class: 'val' }, h('b', null, String(wt.lb)), ' lb') : none()),
+      changes(day, lifts))));
+}
+// each lift that day vs the last time it was done: top set (heaviest weight, then most reps) went up, down or stayed the same
+const topSet = (sets) => sets.reduce((a, x) => (!a || x.w > a.w || (x.w === a.w && x.r > a.r) ? x : a), null);
+function changes(day, lifts) {
+  const L = new Map(liftStats().map((l) => [l.name, l])), seen = new Set(), rows = { up: [], same: [], down: [], new: [] };
+  lifts.forEach((l) => {
+    if (seen.has(l.name) || !l.sets.length) return; seen.add(l.name);
+    const st = L.get(l.name), k = st ? st.ses.findIndex((s) => s.date === day) : -1, prev = k > 0 ? st.ses[k - 1] : null;
+    const now = topSet(k >= 0 ? st.ses[k].sets : l.sets);
+    if (!prev) { rows.new.push({ name: l.name, now }); return; }
+    const was = topSet(prev.sets), dw = now.w - was.w, dr = now.r - was.r, sg = (n, u) => `${n > 0 ? '+' : '−'}${num(Math.abs(n))} ${u}`;
+    const kind = dw > 0 || (dw === 0 && dr > 0) ? 'up' : dw < 0 || (dw === 0 && dr < 0) ? 'down' : 'same';
+    rows[kind].push({ name: l.name, now, was, date: prev.date, d: kind === 'same' ? 'Same' : dw ? sg(dw, 'lb') : sg(dr, dr === 1 || dr === -1 ? 'rep' : 'reps') });
+  });
+  const cls = { up: 'up', same: 'eq', down: 'dn' };
+  const row = (r, c) => h('div', { class: 'chg' }, h('span', null, h('span', { class: 'nm' }, r.name), h('small', null, r.was ? `${setTxt(r.was)} on ${fmt(r.date)} → ${setTxt(r.now)}` : `${setTxt(r.now)}, nothing earlier to compare`)), h('span', { class: `d ${c}` }, r.d || 'First Time'));
+  if (!seen.size) return null;
+  return h('div', { class: 'bsub' }, h('div', { class: 'k' }, 'Vs. Last Time'),
+    h('div', { class: 'cmp' }, [['up', 'Up'], ['same', 'Same'], ['down', 'Down']].map(([k, t]) => h('span', { class: cls[k] }, h('b', null, String(rows[k].length)), t))),
+    ['up', 'same', 'down'].flatMap((k) => rows[k].map((r) => row(r, cls[k]))), rows.new.map((r) => row(r, 'eq')),
+    h('small', null, 'Compares each lift\'s top set (heaviest weight, then most reps) with the last day you did it.'));
 }
 function backupPage() {
   const t = h('input', { class: 'f', type: 'password', placeholder: token() ? 'Key saved. Paste a new one to replace it' : 'github_pat_…', autocomplete: 'off' }), msg = h('p', { class: 'mu', role: 'status' });
