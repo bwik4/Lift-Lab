@@ -95,6 +95,7 @@
   .bnav { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
   .navb { background: var(--panel); border: 2px solid var(--box); border-radius: 10px; padding: 9px 14px; color: var(--fg); font-weight: 600; white-space: nowrap; } .navb.off { opacity: .35; }
   .dh { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .dh h2 { font: 700 1.3rem var(--head); margin: 0; }
+  .gbar { flex-wrap: wrap; margin-bottom: 14px; } .tag.gym { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); padding: 1px 7px; font-size: .72rem; vertical-align: middle; } .tag.gym.nog { color: var(--muted, #8a97a6); border-color: currentColor; } .lgm { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; } .dh .tag.gym { margin-left: 6px; }
   .tag { background: var(--accent); color: var(--on); border-radius: 8px; padding: 3px 9px; font-weight: 700; font-size: .85rem; white-space: nowrap; }
   .bsub { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); } .bsub > .k { color: var(--accent); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
   .blift { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; } .blift > :last-child { color: var(--muted); text-align: right; }
@@ -151,6 +152,7 @@
    with the key entered on the Backup page. This site holds none of that data. Every change is stored on the device first (ll-ops), then sent to the private repo. */
 const REPO_DEFAULT = 'bwik4/my-data', FILE = 'lift.json';
 const GROUPS = ['Back', 'Chest', 'Shoulders', 'Biceps', 'Triceps', 'Legs', 'Core'];
+const GYMS = [['Crunch', 'Crunch'], ['Planet Fitness', 'PF']]; // [name, short tag]. Machines differ, so weights are only compared within one gym.
 const STALL = 4;      // sessions in a row without a new best = stalled
 const MOVING = 14;    // a new best in the last 14 days = moving up
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { /* storage off */ } } };
@@ -158,7 +160,7 @@ const raw = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { r
 const token = () => raw('ll-gh-token'), repo = () => raw('ll-gh-repo') || REPO_DEFAULT;
 
 let base = { muscles: {}, workouts: [] }, ops = ls.get('ll-ops', []), D = base, loaded = false, syncing = null, syncErr = '', flash = '';
-const ui = { s: { m: 'All' }, w: { m: 'All' }, often: 'most', draft: null };
+const ui = { s: { m: 'All' }, w: { m: 'All' }, often: 'most', draft: null, gym: ls.get('ll-gym-filter', 'All') };
 const app = document.getElementById('app');
 
 // ---------- helpers ----------
@@ -197,11 +199,23 @@ function splitGroups(s) {
     else if (/^shoulders?$/.test(t)) out.add('Shoulders'); else if (/^legs?$/.test(t)) out.add('Legs'); else if (/^(core|abs)$/.test(t)) out.add('Core'); else if (t === 'back') out.add('Back'); else if (t === 'chest') out.add('Chest');
   }); return out;
 }
-// one entry per lift: sessions (by day, oldest first), high, last new best
-function liftStats(skip) {
+// gyms: 'All', a gym name, or 'none' (workouts saved before gyms were tracked)
+const inGym = (w, g) => !g || g === 'All' || (g === 'none' ? !w.gym : w.gym === g);
+const gymShort = (g) => (GYMS.find((x) => x[0] === g) || [, g || 'No Gym'])[1];
+const gymTag = (g) => h('span', { class: `tag gym${g ? '' : ' nog'}` }, gymShort(g));
+const untagged = () => D.workouts.filter((w) => w.lifts.length && !w.gym).length;
+// All / Crunch / Planet Fitness filter used on the lifting pages. Remembered on this device.
+function gymBar() {
+  const opts = [['All', 'All Gyms'], ...GYMS.map(([g]) => [g, g]), ...(untagged() ? [['none', 'No Gym Set']] : [])];
+  if (!opts.some(([k]) => k === ui.gym)) ui.gym = 'All';
+  return h('div', { class: 'seg gbar', role: 'group', 'aria-label': 'Gym' }, opts.map(([k, t]) => h('button', { 'aria-pressed': String(ui.gym === k), onclick: () => { ui.gym = k; ls.set('ll-gym-filter', k); render(); } }, t)));
+}
+// one entry per lift per gym: sessions (by day, oldest first), high, last new best. The same lift at two gyms is two entries.
+function liftStats(skip, g = 'All') {
   const m = new Map();
-  D.workouts.slice().reverse().forEach((w) => { if (w.id === skip) return; w.lifts.forEach((l) => { if (!l.sets.length) return; if (!m.has(l.name)) m.set(l.name, []); const a = m.get(l.name), last = a[a.length - 1]; if (last && last.date === w.date) last.sets.push(...l.sets); else a.push({ date: w.date, sets: l.sets.slice() }); }); });
-  return [...m].map(([name, ses]) => {
+  D.workouts.slice().reverse().forEach((w) => { if (w.id === skip || !inGym(w, g)) return; w.lifts.forEach((l) => { if (!l.sets.length) return; const key = `${w.gym || ''}|${l.name}`; if (!m.has(key)) m.set(key, []); const a = m.get(key), last = a[a.length - 1]; if (last && last.date === w.date) last.sets.push(...l.sets); else a.push({ date: w.date, sets: l.sets.slice() }); }); });
+  return [...m].map(([key, ses]) => {
+    const name = key.slice(key.indexOf('|') + 1), gym = key.slice(0, key.indexOf('|'));
     const past = []; let high = null, best = 0;
     ses.forEach((s, i) => {
       // new best = no earlier set had at least this weight for at least these reps
@@ -209,9 +223,11 @@ function liftStats(skip) {
       past.push(...s.sets);
       s.sets.forEach((x) => { if (!high || x.w > high.w || (x.w === high.w && x.r > high.r)) high = { ...x, date: s.date }; });
     });
-    return { name, group: muscle(name), ses, high, since: ses.length - 1 - best, bestDate: ses[best].date, last: ses[ses.length - 1] };
+    return { name, gym, group: muscle(name), ses, high, since: ses.length - 1 - best, bestDate: ses[best].date, last: ses[ses.length - 1] };
   });
 }
+// lift name with its gym tag, shown when the page covers more than one gym
+const liftName = (l, ...kids) => h('span', { class: 'nm' }, l.name, ui.gym === 'All' ? [' ', gymTag(l.gym)] : null, ...kids);
 
 // ---------- saving ----------
 // nut = calories and macros by day, wt = morning weight by day, pre = pre-workout by day. Each is { 'YYYY-MM-DD': {...} }.
@@ -225,6 +241,7 @@ const gh = (opt = {}) => fetch(`https://api.github.com/repos/${repo()}/contents/
 const dec = (s) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), (c) => c.charCodeAt(0))));
 const enc = (o) => { let s = ''; new TextEncoder().encode(JSON.stringify(o, null, 1)).forEach((b) => { s += String.fromCharCode(b); }); return btoa(s); };
 async function ghRead() { const r = await gh(); if (!r.ok) throw new Error(r.status === 401 ? 'GitHub didn\'t accept the key' : `GitHub error ${r.status}`); const j = await r.json(); return { sha: j.sha, data: dec(j.content) }; }
+function commitMany(list) { const t = Date.now(); list.forEach((op, i) => ops.push({ ...op, k: `${t}-${i}-${Math.random()}` })); const ok = ls.set('ll-ops', ops); rebuild(); sync(); return ok; }
 function commit(op) { ops.push({ ...op, k: `${Date.now()}-${Math.random()}` }); const ok = ls.set('ll-ops', ops); rebuild(); sync(); return ok; }
 function sync() {
   if (!token() || !ops.length) return Promise.resolve();
@@ -264,17 +281,17 @@ function backup() {
   return h('p', { class: 'card note foot' }, `${plural(ops.length, 'change')} saved on this device only. `, token() ? [`${syncErr || 'Not sent yet'}. `, h('button', { class: 'link', onclick: () => sync() }, 'Try Again'), ' or '] : null, h('a', { href: '#backup' }, token() ? 'check the key' : 'Connect GitHub to back it up'));
 }
 function home() {
-  const L = liftStats(), top = L.filter((l) => l.bestDate).sort((a, b) => (a.bestDate < b.bestDate ? 1 : a.bestDate > b.bestDate ? -1 : b.ses.length - a.ses.length)).find((l) => l.ses.length >= 3 && l.high.date === l.bestDate), w = D.workouts[0], st = stalled(L).length;
+  const L = liftStats(null, ui.gym), top = L.filter((l) => l.bestDate).sort((a, b) => (a.bestDate < b.bestDate ? 1 : a.bestDate > b.bestDate ? -1 : b.ses.length - a.ses.length)).find((l) => l.ses.length >= 3 && l.high.date === l.bestDate), w = D.workouts[0], st = stalled(L).length;
   const box = (k, t, s) => h('a', { href: `#${k}`, class: k === 'add' ? 'add' : null }, icon(k), h('span', null, h('b', null, t), h('small', null, s)));
   return [h('h1', { class: 'site' }, 'Lift Lab'), flash ? h('p', { class: 'foot', role: 'status' }, flash) : null, backup(), h('nav', { class: 'home', 'data-xg': 'lifting' },
-    box('add', 'Add Workout', ls.get('ll-draft') ? 'Finish the one you started' : 'Enter weight and reps'), box('highs', 'Current Highs', top ? `${top.name} ${setTxt(top.high)}` : 'Best weight and reps'),
+    box('add', 'Add Workout', ls.get('ll-draft') ? 'Finish the one you started' : 'Enter weight and reps'), box('highs', 'Current Highs', top ? `${top.name}${ui.gym === 'All' ? ` (${gymShort(top.gym)})` : ''} ${setTxt(top.high)}` : 'Best weight and reps'),
     box('schedule', 'Schedule', w ? `${fmt(w.date, { weekday: 'long' })}, ${w.split}` : 'What you did each day'), box('log', 'Lift Log', plural(new Set(D.workouts.filter((x) => !isRest(x)).map((x) => x.date)).size, 'lift day')), box('analyzer', 'Analyzer', `${plural(st, 'lift')} stalled`)),
   ...extras(),
   h('p', { class: 'foot' }, h('a', { href: '#backup' }, token() ? 'Backup: GitHub Connected' : 'Backup: Not Connected'))];
 }
 function highs() {
-  const L = liftStats();
-  return page('Current Highs', h('div', { class: 'cols' }, GROUPS.map((g) => { const a = L.filter((l) => l.group === g).sort((x, y) => y.ses.length - x.ses.length); return a.length ? card(g, a.map((l) => h('div', { class: 'row' }, h('span', { class: 'nm' }, l.name, h('small', null, fmt(l.high.date))), h('span', { class: 'val' }, h('b', null, String(l.high.w)), ` x ${l.high.r}`)))) : null; })));
+  const L = liftStats(null, ui.gym), n = {}; L.forEach((l) => { n[l.name] = (n[l.name] || 0) + l.ses.length; });
+  return page('Current Highs', gymBar(), h('div', { class: 'cols' }, GROUPS.map((g) => { const a = L.filter((l) => l.group === g).sort((x, y) => n[y.name] - n[x.name] || (x.name < y.name ? -1 : x.name > y.name ? 1 : y.ses.length - x.ses.length)); return a.length ? card(g, a.map((l) => h('div', { class: 'row' }, liftName(l, h('small', null, fmt(l.high.date))), h('span', { class: 'val' }, h('b', null, String(l.high.w)), ` x ${l.high.r}`)))) : null; })));
 }
 // every week since the first workout, always 7 rows. Past days with nothing entered say "No Log".
 function schedule() {
@@ -291,11 +308,15 @@ function schedule() {
   return page('Schedule', h('div', { class: 'g3 sch' }, out));
 }
 function log() {
-  return page('Lift Log', flash ? h('p', { class: 'foot', role: 'status' }, flash) : null, backup(), h('div', { class: 'g3' }, D.workouts.map((w) => h('section', { class: 'card' }, h('div', { class: 'lh' }, h('h2', null, fmt(w.date, { weekday: 'long', month: 'short', day: 'numeric' })), h('span', { class: 'mu' }, w.split)),
+  const ws = D.workouts.filter((w) => ui.gym === 'All' || (w.lifts.length && inGym(w, ui.gym)));
+  // workouts saved before gyms were tracked can be marked all at once
+  const bulk = ui.gym === 'none' && ws.length ? h('section', { class: 'card note' }, h('p', null, `${plural(ws.length, 'workout')} with no gym. Mark them all as one gym, or use Edit to set each one.`),
+    h('div', { class: 'chips' }, GYMS.map(([g]) => h('button', { class: 'chip', onclick: (e) => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = `Tap Again: All ${ws.length} Are ${g}`; return; } commitMany(ws.map((w) => ({ op: 'put', w: { ...w, gym: g }, m: {} }))); flash = `Marked ${plural(ws.length, 'workout')} as ${g}.`; ui.gym = g; ls.set('ll-gym-filter', g); render(); } }, `All ${g}`)))) : null;
+  return page('Lift Log', flash ? h('p', { class: 'foot', role: 'status' }, flash) : null, backup(), gymBar(), bulk, h('div', { class: 'g3' }, ws.map((w) => h('section', { class: 'card' }, h('div', { class: 'lh' }, h('h2', null, fmt(w.date, { weekday: 'long', month: 'short', day: 'numeric' })), h('span', { class: 'lgm' }, w.lifts.length ? gymTag(w.gym) : null, h('span', { class: 'mu' }, w.split))),
     w.lifts.map((l) => h('div', { class: 'row' }, h('span', null, l.name), h('span', { class: 'sets' }, l.sets.map(setTxt).join(', ')))),
     w.cardio ? h('div', { class: 'row' }, h('span', null, w.cardio.type || 'Cardio'), h('span', { class: 'sets' }, [w.cardio.min && `${w.cardio.min} min`, w.cardio.miles && `${w.cardio.miles} miles`].filter(Boolean).join(', '))) : null,
     !w.lifts.length && !w.cardio ? h('p', { class: 'mu' }, 'No lifts entered') : null,
-    h('div', { class: 'acts' }, h('a', { href: `#add/${encodeURIComponent(w.id)}`, class: 'link' }, 'Edit'), h('button', { class: 'link bad', onclick: (e) => { const b = e.currentTarget; if (b.dataset.sure) { commit({ op: 'del', id: w.id }); flash = `Deleted ${fmt(w.date)}, ${w.split}.`; render(); } else { b.dataset.sure = 1; b.textContent = 'Tap Again To Delete'; } } }, 'Delete'))))));
+    h('div', { class: 'acts' }, h('a', { href: `#add/${encodeURIComponent(w.id)}`, class: 'link' }, 'Edit'), h('button', { class: 'link bad', onclick: (e) => { const b = e.currentTarget; if (b.dataset.sure) { commit({ op: 'del', id: w.id }); flash = `Deleted ${fmt(w.date)}, ${w.split}.`; render(); } else { b.dataset.sure = 1; b.textContent = 'Tap Again To Delete'; } } }, 'Delete'))))), ws.length ? null : card(null, h('p', { class: 'mu' }, 'No workouts at this gym yet.')));
 }
 // analyzer
 const stalled = (L) => L.filter((l) => l.ses.length >= 5 && l.since >= STALL && daysAgo(l.last.date) <= 45).sort((a, b) => b.since - a.since);
@@ -308,7 +329,7 @@ function counter(kind) {
   const draw = () => {
     const from = S.from || first, to = S.to || today(), bad = from > to, c = Object.fromEntries(GROUPS.map((g) => [g, 0])), days = new Set(), by = {}; let all = 0;
     D.workouts.forEach((w) => {
-      if (w.date < from || w.date > to) return;
+      if (w.date < from || w.date > to || !inGym(w, ui.gym)) return;
       if (kind === 's') w.lifts.forEach((l) => { const g = muscle(l.name); c[g] += l.sets.length; all += l.sets.length; });
       else { const gs = splitGroups(w.split); w.lifts.forEach((l) => gs.add(muscle(l.name))); if (gs.size) days.add(w.date); gs.forEach((g) => (by[g] = by[g] || new Set()).add(w.date)); }
     });
@@ -325,15 +346,15 @@ function counter(kind) {
   draw(); return box;
 }
 function analyzer() {
-  const L = liftStats(), st = stalled(L), up = L.filter((l) => l.ses.length >= 3 && daysAgo(l.bestDate) <= MOVING && l.since < STALL).sort((a, b) => (a.bestDate < b.bestDate ? 1 : -1));
-  const li = (l, t, c) => h('div', { class: 'row' }, h('span', { class: 'nm' }, l.name, h('small', null, t)), h('span', { class: c }, spark(l)));
+  const L = liftStats(null, ui.gym), st = stalled(L), up = L.filter((l) => l.ses.length >= 3 && daysAgo(l.bestDate) <= MOVING && l.since < STALL).sort((a, b) => (a.bestDate < b.bestDate ? 1 : -1));
+  const li = (l, t, c) => h('div', { class: 'row' }, liftName(l, h('small', null, t)), h('span', { class: c }, spark(l)));
   const of = h('div'), seg = h('div', { class: 'seg' });
   const draw = () => {
     seg.replaceChildren(...[['most', 'Most'], ['least', 'Least']].map(([k, t]) => h('button', { 'aria-pressed': String(ui.often === k), onclick: () => { ui.often = k; draw(); } }, t)));
     const a = L.filter((l) => ui.often === 'most' || l.ses.length >= 2).sort((x, y) => (ui.often === 'most' ? y.ses.length - x.ses.length : x.ses.length - y.ses.length || (x.last.date < y.last.date ? -1 : 1))).slice(0, 6);
-    of.replaceChildren(...a.map((l) => h('div', { class: 'row' }, h('span', { class: 'nm' }, l.name, h('small', null, `Last done ${fmt(l.last.date)}`)), h('b', null, plural(l.ses.length, 'day')))));
+    of.replaceChildren(...a.map((l) => h('div', { class: 'row' }, liftName(l, h('small', null, `Last done ${fmt(l.last.date)}`)), h('b', null, plural(l.ses.length, 'day')))));
   }; draw();
-  return page('Analyzer', h('div', { class: 'ag' }, h('div', { class: 'stack' },
+  return page('Analyzer', gymBar(), h('div', { class: 'ag' }, h('div', { class: 'stack' },
     card('Stalled', st.length ? st.map((l) => li(l, `No new best in ${l.since} sessions, high ${l.high.w} x ${l.high.r}`, 'st')) : h('p', { class: 'mu' }, 'Nothing is stalled.')),
     card('Moving Up', up.length ? up.map((l) => li(l, `New best ${fmt(l.bestDate)}, high ${l.high.w} x ${l.high.r}`, 'up')) : h('p', { class: 'mu' }, `No new bests in the last ${MOVING} days.`)),
     h('section', { class: 'card' }, h('div', { class: 'lh' }, h('h2', null, 'How Often'), seg), of)), h('div', { class: 'stack r' }, counter('s'), counter('w'))));
@@ -342,7 +363,10 @@ function analyzer() {
 function add(id) {
   const old = id && D.workouts.find((w) => w.id === id), key = old ? null : 'll-draft';
   const X = old ? (ui.draft && ui.draft.id === id ? ui.draft : (ui.draft = JSON.parse(JSON.stringify(old)))) : (ls.get('ll-draft') || { date: today(), split: '', lifts: [], cardio: null });
-  const keep = () => { if (key) ls.set(key, X); }, L = new Map(liftStats(id).map((l) => [l.name, l]));
+  if (!old && X.gym == null) X.gym = ls.get('ll-last-gym', '');
+  // L = every lift at any gym (for suggestions); highs for "New high" only count the gym picked here
+  const keep = () => { if (key) ls.set(key, X); }, L = new Map();
+  liftStats(id).forEach((l) => { const o = L.get(l.name); if (o) o.n += l.ses.length; else L.set(l.name, { name: l.name, group: l.group, n: l.ses.length }); });
   const root = h('div', { class: 'form stack' }), err = h('p', { class: 'msg', role: 'alert' });
   const cnt = {}; D.workouts.forEach((w) => { if (!isRest(w)) cnt[w.split] = (cnt[w.split] || 0) + 1; });
   const splits = [...Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 6), 'Rest/Cardio'];
@@ -352,6 +376,7 @@ function add(id) {
     const date = h('input', { type: 'date', class: 'f', value: X.date, onchange: (e) => { X.date = e.target.value; keep(); } });
     const split = h('input', { class: 'f', value: X.split, placeholder: 'Chest & Arms', onchange: (e) => { X.split = e.target.value.trim(); keep(); draw(); } });
     const chips = h('div', { class: 'chips' }, splits.map((s) => h('button', { class: 'chip', 'aria-pressed': String(X.split === s), onclick: () => { X.split = s; keep(); draw(); } }, s)));
+    const gyms = h('div', { class: 'lab' }, 'Gym', h('div', { class: 'chips' }, GYMS.map(([g]) => h('button', { class: 'chip', 'aria-pressed': String(X.gym === g), onclick: () => { X.gym = X.gym === g ? '' : g; keep(); draw(); } }, g))));
     const cards = X.lifts.map((l, li) => {
       const p = L.get(l.name);
       return h('section', { class: 'card lift' }, h('div', { class: 'lh' }, h('span', { class: 'nm lname' }, l.name), h('button', { class: 'x', 'aria-label': `Remove ${l.name}`, onclick: () => { X.lifts.splice(li, 1); keep(); draw(); } }, '×')),
@@ -359,10 +384,10 @@ function add(id) {
         l.sets.map((s, i) => { const inp = (k, t, st) => h('input', { class: 'f', type: 'number', inputmode: 'decimal', min: '0', step: st, value: s[k], 'aria-label': `${l.name} set ${i + 1} ${t}`, oninput: (e) => { s[k] = e.target.value; delete s.t; keep(); } }); return h('div', { class: 'set' }, `Set ${i + 1}`, inp('w', 'weight', 'any'), 'lb x', inp('r', 'reps', 'any'), 'reps', h('button', { class: 'x', 'aria-label': `Remove set ${i + 1}`, onclick: () => { l.sets.splice(i, 1); keep(); draw(); } }, '×')); }),
         h('button', { class: 'link', onclick: () => { l.sets.push({ w: '', r: '' }); keep(); draw(); } }, '+ Add Set'));
     });
-    const gs = splitGroups(X.split), sug = [...L.values()].filter((l) => (!gs.size || gs.has(l.group)) && !X.lifts.some((x) => x.name === l.name)).sort((a, b) => b.ses.length - a.ses.length).slice(0, 12);
+    const gs = splitGroups(X.split), sug = [...L.values()].filter((l) => (!gs.size || gs.has(l.group)) && !X.lifts.some((x) => x.name === l.name)).sort((a, b) => b.n - a.n).slice(0, 12);
     const other = h('input', { class: 'f', list: 'lifts', placeholder: 'Type any lift', 'aria-label': 'Lift name', onkeydown: (e) => { if (e.key === 'Enter') addLift(other.value); } });
     const cd = (k, t) => h('label', { class: 'lab' }, t, h('input', { class: 'f', type: 'number', inputmode: 'decimal', min: '0', step: 'any', value: (X.cardio || {})[k] ?? '', oninput: (e) => { X.cardio = { type: 'Treadmill', ...X.cardio, [k]: e.target.value }; keep(); } }));
-    root.replaceChildren(h('section', { class: 'card' }, h('div', { class: 'two' }, h('label', { class: 'lab' }, 'Date', date), h('label', { class: 'lab' }, 'Split', split)), chips),
+    root.replaceChildren(h('section', { class: 'card' }, h('div', { class: 'two' }, h('label', { class: 'lab' }, 'Date', date), h('label', { class: 'lab' }, 'Split', split)), chips, gyms),
       ...(rest || X.cardio ? [h('section', { class: 'card' }, h('h2', null, (X.cardio && X.cardio.type) || 'Treadmill'), h('div', { class: 'two' }, cd('min', 'Minutes'), cd('miles', 'Miles')))] : []), ...cards,
       ...(rest && !X.lifts.length ? [] : [card('Add A Lift', h('div', { class: 'chips' }, sug.map((l) => h('button', { class: 'chip', onclick: () => addLift(l.name) }, l.name))), h('div', { class: 'flt' }, other, h('button', { class: 'chip', onclick: () => addLift(other.value) }, 'Add Lift')), h('datalist', { id: 'lifts' }, [...L.keys()].map((n) => h('option', { value: n }))))]),
       err, h('button', { class: 'btn', onclick: save }, old ? 'Save Changes' : 'Save Workout'),
@@ -383,12 +408,14 @@ function add(id) {
       }
       if (sets.length) { lifts.push({ name: l.name, sets }); m[l.name] = l.g || muscle(l.name); }
     }
+    if (lifts.length && !X.gym) { err.textContent = 'Pick the gym, Crunch or Planet Fitness.'; return; }
     const c = X.cardio && (Number(X.cardio.min) || Number(X.cardio.miles)) ? { type: X.cardio.type || 'Treadmill', min: Number(X.cardio.min) || 0, miles: Number(X.cardio.miles) || 0 } : null;
-    const w = { id: X.id || `${X.date}-${Date.now().toString(36)}`, date: X.date, split: X.split, lifts }; if (c) w.cardio = c;
-    const news = lifts.filter((l) => { const p = L.get(l.name); return p && l.sets.some((s) => s.w > p.high.w || (s.w === p.high.w && s.r > p.high.r)); }).map((l) => l.name);
+    const w = { id: X.id || `${X.date}-${Date.now().toString(36)}`, date: X.date, split: X.split, lifts }; if (c) w.cardio = c; if (X.gym) w.gym = X.gym;
+    const G = new Map(liftStats(id, X.gym || 'none').map((l) => [l.name, l]));
+    const news = lifts.filter((l) => { const p = G.get(l.name); return p && l.sets.some((s) => s.w > p.high.w || (s.w === p.high.w && s.r > p.high.r)); }).map((l) => l.name);
     if (!commit({ op: 'put', w, m }) && !token()) { err.textContent = 'This browser is blocking storage, so the workout can\'t be saved here. Turn off private browsing and try again.'; ops.pop(); rebuild(); return; }
-    if (key) ls.del(key); ui.draft = null;
-    flash = `Saved ${fmt(w.date)}, ${w.split}.${news.length ? ` New high: ${news.join(', ')}.` : ''}`;
+    if (key) ls.del(key); ui.draft = null; if (X.gym) ls.set('ll-last-gym', X.gym);
+    flash = `Saved ${fmt(w.date)}, ${w.split}${w.gym ? ` at ${w.gym}` : ''}.${news.length ? ` New ${gymShort(w.gym)} high: ${news.join(', ')}.` : ''}`;
     location.hash = old ? 'log' : '';
   }
   draw(); return page(old ? 'Edit Workout' : 'Add Workout', root);
@@ -431,7 +458,7 @@ function extras() {
 // journal: free notes about a day, or about one lift on that day. Newest first.
 function journal(id) {
   const old = id && D.jrn[id], X = { d: old ? old.d : today(), lift: old ? old.lift || '' : '', text: old ? old.text : '' };
-  const lifts = liftStats().map((l) => l.name).sort();
+  const lifts = [...new Set(liftStats().map((l) => l.name))].sort();
   const err = h('p', { class: 'msg', role: 'alert' });
   const dt = h('input', { type: 'date', class: 'f', value: X.d, onchange: (e) => { X.d = e.target.value; } });
   // anything you want: a lift, "Whole day", "Sleep"... your lifts are offered as suggestions while you type
@@ -605,12 +632,12 @@ function breakdown(d) {
   const days = [...new Set(D.workouts.filter((w) => w.lifts.length).map((w) => w.date))].sort().reverse();
   if (!days.length) return page('Lift Day Breakdown', h('div', { class: 'form' }, card(null, h('p', { class: 'mu' }, 'No lift days logged yet.'))));
   const i = Math.max(0, days.indexOf(d)), day = days[i], ws = D.workouts.filter((w) => w.date === day).reverse(), y = shift(day, -1);
-  const lifts = ws.flatMap((w) => w.lifts), split = [...new Set(ws.filter((w) => w.lifts.length).map((w) => w.split))].join(' + ');
+  const lifts = ws.flatMap((w) => w.lifts.map((l) => ({ ...l, gym: w.gym || '' }))), gyms = [...new Set(ws.filter((w) => w.lifts.length).map((w) => w.gym || ''))], split = [...new Set(ws.filter((w) => w.lifts.length).map((w) => w.split))].join(' + ');
   const pre = D.pre[day], nut = D.nut[y], wt = D.wt[day], none = () => h('p', { class: 'mu' }, 'Not logged');
   const sub = (k, ...kids) => h('div', { class: 'bsub' }, h('div', { class: 'k' }, k), ...kids);
   const nav = (j, t) => (j >= 0 && j < days.length ? h('a', { class: 'navb', href: `#day/${days[j]}` }, t) : h('span', { class: 'navb off' }, t));
   return page('Lift Day Breakdown', h('div', { class: 'form' }, h('div', { class: 'bnav' }, nav(i + 1, '‹ Earlier'), h('span', { class: 'mu' }, `${days.length - i} of ${days.length}`), nav(i - 1, 'Later ›')),
-    h('section', { class: 'card' }, h('div', { class: 'dh' }, h('h2', null, dayTxt(day)), split ? h('span', { class: 'tag' }, split) : null),
+    h('section', { class: 'card' }, h('div', { class: 'dh' }, h('h2', null, dayTxt(day)), split ? h('span', { class: 'tag' }, split) : null, gyms.map(gymTag)),
       sub('Lifts', lifts.map((l) => h('div', { class: 'blift' }, h('span', { class: 'nm' }, l.name), h('span', null, l.sets.map(setTxt).join(', '))))),
       sub(day === today() ? 'Pre-Workout This Morning' : 'Pre-Workout', pre ? [pre.food ? h('div', { class: 'nm' }, pre.food) : null, pre.drink ? h('small', null, `Pre-Workout: ${pre.drink}`) : null,
         h('span', { class: 'mrow' }, pre.caf != null ? h('span', null, h('b', null, num(pre.caf)), ' mg caffeine') : null, macros(pre, true).childNodes.length ? [...macros(pre, true).childNodes] : null)] : none()),
@@ -621,10 +648,11 @@ function breakdown(d) {
 // each lift that day vs the last time it was done: top set (heaviest weight, then most reps) went up, down or stayed the same
 const topSet = (sets) => sets.reduce((a, x) => (!a || x.w > a.w || (x.w === a.w && x.r > a.r) ? x : a), null);
 function changes(day, lifts) {
-  const L = new Map(liftStats().map((l) => [l.name, l])), seen = new Set(), rows = { up: [], same: [], down: [], new: [] };
+  const L = new Map(liftStats().map((l) => [`${l.gym}|${l.name}`, l])), seen = new Set(), rows = { up: [], same: [], down: [], new: [] };
   lifts.forEach((l) => {
-    if (seen.has(l.name) || !l.sets.length) return; seen.add(l.name);
-    const st = L.get(l.name), k = st ? st.ses.findIndex((s) => s.date === day) : -1, prev = k > 0 ? st.ses[k - 1] : null;
+    const key = `${l.gym || ''}|${l.name}`;
+    if (seen.has(key) || !l.sets.length) return; seen.add(key);
+    const st = L.get(key), k = st ? st.ses.findIndex((s) => s.date === day) : -1, prev = k > 0 ? st.ses[k - 1] : null;
     const now = topSet(k >= 0 ? st.ses[k].sets : l.sets);
     if (!prev) { rows.new.push({ name: l.name, now }); return; }
     const was = topSet(prev.sets), dw = now.w - was.w, dr = now.r - was.r, sg = (n, u) => `${n > 0 ? '+' : '−'}${num(Math.abs(n))} ${u}`;
@@ -637,7 +665,7 @@ function changes(day, lifts) {
   return h('div', { class: 'bsub' }, h('div', { class: 'k' }, 'Vs. Last Time'),
     h('div', { class: 'cmp' }, [['up', 'Up'], ['same', 'Same'], ['down', 'Down']].map(([k, t]) => h('span', { class: cls[k] }, h('b', null, String(rows[k].length)), t))),
     ['up', 'same', 'down'].flatMap((k) => rows[k].map((r) => row(r, cls[k]))), rows.new.map((r) => row(r, 'eq')),
-    h('small', null, 'Compares each lift\'s top set (heaviest weight, then most reps) with the last day you did it.'));
+    h('small', null, 'Compares each lift\'s top set (heaviest weight, then most reps) with the last day you did it at the same gym.'));
 }
 function backupPage() {
   const t = h('input', { class: 'f', type: 'password', placeholder: token() ? 'Key saved. Paste a new one to replace it' : 'github_pat_…', autocomplete: 'off' }), msg = h('p', { class: 'mu', role: 'status' });
