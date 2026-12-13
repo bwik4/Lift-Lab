@@ -129,7 +129,7 @@
   .tdet .k { color: var(--accent); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
   .tflt { display: grid; gap: 10px; } .tflt .seg { flex-wrap: wrap; }
   /* change a weigh-in's time right on the Weight Log */
-  .tbtn { padding: 4px 0; font-weight: 400; font-size: .88rem; color: var(--muted); } .tbtn:hover { color: var(--fg); }
+  .tbtn { padding: 4px 0; font-weight: 600; font-size: .88rem; color: var(--accent); } .tbtn:hover { color: var(--fg); }
   .tedit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; } .tedit .f { min-height: 40px; padding: 6px 8px; }
   @media (max-width: 760px) {
     .home.nw { grid-template-columns: 1fr 1fr; } .home.nw a.trend { grid-area: 3 / 1 / auto / span 2; }
@@ -485,7 +485,7 @@ function entry(t, d) {
   const F = FORMS[t], edit = !!d, X = {}, err = h('p', { class: 'msg', role: 'alert' }), body = h('section', { class: 'card stack' });
   let date = d || today();
   const load = () => { Object.keys(X).forEach((k) => delete X[k]); Object.assign(X, D[t][date] || {}); if (X.time) X.time = hhmm(X.time) || X.time; };
-  const inp = ([k, label, kind]) => h('label', { class: `lab${kind === 'big' ? ' big' : ''}` }, label, h('input', { class: 'f', type: kind === 'text' || kind === 'time' ? kind : 'number', inputmode: kind === 'text' || kind === 'time' ? null : 'decimal', min: kind === 'text' || kind === 'time' ? null : '0', step: kind === 'time' ? null : 'any', value: X[k] ?? '', oninput: (e) => { X[k] = e.target.value; } }));
+  const inp = ([k, label, kind]) => h('label', { class: `lab${kind === 'big' ? ' big' : ''}` }, label, h('input', { class: 'f', type: kind === 'text' || kind === 'time' ? kind : 'number', inputmode: kind === 'text' || kind === 'time' ? null : 'decimal', min: kind === 'text' || kind === 'time' ? null : '0', step: kind === 'time' ? null : 'any', value: X[k] ?? '', oninput: (e) => { X[k] = e.target.value; }, onchange: (e) => { X[k] = e.target.value; } }));
   // a time field sits to the right of the date; everything else stacks below
   const tm = F.rows.find((r) => r[2] === 'time'), dateBox = h('label', { class: 'lab' }, 'Date', h('input', { type: 'date', class: 'f', value: date, onchange: (e) => { date = e.target.value; load(); draw(); } }));
   const draw = () => body.replaceChildren(...[tm ? h('div', { class: 'm4' }, dateBox, inp(tm)) : dateBox,
@@ -520,7 +520,7 @@ function entryLog(t) {
 // Weight Log: tap the time under a weigh-in to change it right there
 function timeEdit(d, v) {
   const wrap = h('div');
-  const show = () => wrap.replaceChildren(h('button', { class: 'link tbtn', onclick: change }, v.time ? `Weighed at ${clock(v.time)} · Change` : '+ Add time'));
+  const show = () => wrap.replaceChildren(h('button', { class: 'link tbtn', onclick: change }, v.time ? `Weighed at ${clock(v.time)} · Change Time` : '+ Add Time'));
   function change() {
     const inp = h('input', { type: 'time', class: 'f', value: hhmm(v.time), 'aria-label': `Weigh-in time ${fmt(d)}` });
     const save = () => { const nv = { ...v }; if (inp.value) nv.time = inp.value; else delete nv.time; commit({ op: 'set', t: 'wt', d, v: nv }); flash = inp.value ? `${fmt(d)} weigh-in time set to ${clock(inp.value)}.` : `Removed the time from ${fmt(d)}.`; render(); };
@@ -588,7 +588,7 @@ function trend() {
     const r = rows.find((x) => x.d === S.sel); if (!r) { det.replaceChildren(); return; }
     const y = D.wt[shift(r.d, -1)], ch = r.w && y ? r.w.lb - y.lb : null;
     det.replaceChildren(
-      h('div', null, h('div', { class: 'k' }, `Morning of ${dayTxt(r.d)}`), r.w ? [h('span', { class: 'val' }, h('b', null, String(r.w.lb)), ' lb'), h('small', null, [r.w.time ? `Weighed at ${clock(r.w.time)}` : 'No time logged', ch != null ? ` · ${sg(ch)} vs. the morning before` : ''].join(''))] : h('p', { class: 'mu' }, 'No weigh-in')),
+      h('div', null, h('div', { class: 'k' }, `Morning of ${dayTxt(r.d)}`), r.w ? [h('span', { class: 'val' }, h('b', null, String(r.w.lb)), ' lb'), ch != null ? h('small', null, `${sg(ch)} vs. the morning before`) : null, timeEdit(r.d, r.w)] : h('p', { class: 'mu' }, 'No weigh-in')),
       h('div', null, h('div', { class: 'k' }, `Ate the day before (${dayTxt(shift(r.d, -1))})`), r.n ? macros(r.n, true) : h('p', { class: 'mu' }, 'Not logged')));
   }
   function summary() {
