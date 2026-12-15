@@ -152,7 +152,7 @@
    with the key entered on the Backup page. This site holds none of that data. Every change is stored on the device first (ll-ops), then sent to the private repo. */
 const REPO_DEFAULT = 'bwik4/my-data', FILE = 'lift.json';
 const GROUPS = ['Back', 'Chest', 'Shoulders', 'Biceps', 'Triceps', 'Legs', 'Core'];
-const GYMS = [['Crunch', 'Crunch'], ['Planet Fitness', 'PF']]; // [name, short tag]. Machines differ, so weights are only compared within one gym.
+const GYMS = [['Crunch', 'Crunch'], ['Planet Fitness', 'PF'], ['Home Gym', 'Home']]; // [name, short tag]. Machines differ, so weights are only compared within one gym.
 const STALL = 4;      // sessions in a row without a new best = stalled
 const MOVING = 14;    // a new best in the last 14 days = moving up
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) { /* storage off */ } } };
@@ -204,7 +204,7 @@ const inGym = (w, g) => !g || g === 'All' || (g === 'none' ? !w.gym : w.gym === 
 const gymShort = (g) => (GYMS.find((x) => x[0] === g) || [, g || 'No Gym'])[1];
 const gymTag = (g) => h('span', { class: `tag gym${g ? '' : ' nog'}` }, gymShort(g));
 const untagged = () => D.workouts.filter((w) => w.lifts.length && !w.gym).length;
-// All / Crunch / Planet Fitness filter used on the lifting pages. Remembered on this device.
+// All / Crunch / Planet Fitness / Home Gym filter used on the lifting pages. Remembered on this device.
 function gymBar() {
   const opts = [['All', 'All Gyms'], ...GYMS.map(([g]) => [g, g]), ...(untagged() ? [['none', 'No Gym Set']] : [])];
   if (!opts.some(([k]) => k === ui.gym)) ui.gym = 'All';
@@ -408,7 +408,7 @@ function add(id) {
       }
       if (sets.length) { lifts.push({ name: l.name, sets }); m[l.name] = l.g || muscle(l.name); }
     }
-    if (lifts.length && !X.gym) { err.textContent = 'Pick the gym, Crunch or Planet Fitness.'; return; }
+    if (lifts.length && !X.gym) { err.textContent = 'Pick the gym: Crunch, Planet Fitness or Home Gym.'; return; }
     const c = X.cardio && (Number(X.cardio.min) || Number(X.cardio.miles)) ? { type: X.cardio.type || 'Treadmill', min: Number(X.cardio.min) || 0, miles: Number(X.cardio.miles) || 0 } : null;
     const w = { id: X.id || `${X.date}-${Date.now().toString(36)}`, date: X.date, split: X.split, lifts }; if (c) w.cardio = c; if (X.gym) w.gym = X.gym;
     const G = new Map(liftStats(id, X.gym || 'none').map((l) => [l.name, l]));
