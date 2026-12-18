@@ -129,6 +129,8 @@
   .tdet .k { color: var(--accent); font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 3px; }
   .tflt { display: grid; gap: 10px; } .tflt .seg { flex-wrap: wrap; }
   /* change a weigh-in's time right on the Weight Log */
+  .tpick { display: flex; align-items: center; gap: 6px; } .tpick .f { flex: 1; min-width: 0; color: var(--fg); padding: 8px 6px; } .tpick .mu { flex: none; }
+  @media (max-width: 760px) { .m4.dt { grid-template-columns: minmax(0, 1fr); } .tpick .f { font-size: 1.1rem; padding: 10px 8px; } }
   .tbtn { padding: 4px 0; font-weight: 600; font-size: .88rem; color: var(--accent); } .tbtn:hover { color: var(--fg); }
   .tedit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; } .tedit .f { min-height: 40px; padding: 6px 8px; }
   @media (max-width: 760px) {
@@ -437,6 +439,21 @@ const FORMS = {
 // any time a weigh-in was saved with ("07:12", "7:12 AM", "07:12:30") becomes HH:MM so the time box can show and change it
 const hhmm = (s) => { const m = String(s || '').trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])?\.?\s*m?\.?$/i); if (!m) return ''; let H = Number(m[1]); const M = Number(m[2]); if (m[3]) { const pm = /p/i.test(m[3]); if (H === 12) H = pm ? 12 : 0; else if (pm) H += 12; } return H < 24 && M < 60 ? `${String(H).padStart(2, '0')}:${String(M).padStart(2, '0')}` : ''; };
 const clock = (s) => { const t = hhmm(s); if (!t) return String(s || ''); const [H, M] = t.split(':').map(Number); return `${H % 12 || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'AM' : 'PM'}`; };
+// weigh-in time picker: hour, minute and AM/PM dropdowns (works the same on iPhone and computer, unlike the built-in time box).
+// set(v) gets "HH:MM", or '' when the hour is set to "--" (no time).
+function timePick(val, set, label = 'Weigh-in time') {
+  const t = hhmm(val), [H, M] = t ? t.split(':').map(Number) : [null, null];
+  const opt = (v, txt) => h('option', { value: v }, txt);
+  const hr = h('select', { class: 'f', 'aria-label': `${label} hour` }, opt('', '--'), [...Array(12)].map((_, i) => opt(String(i + 1), String(i + 1))));
+  const mn = h('select', { class: 'f', 'aria-label': `${label} minute` }, [...Array(60)].map((_, i) => opt(String(i), String(i).padStart(2, '0'))));
+  const ap = h('select', { class: 'f', 'aria-label': `${label} AM or PM` }, opt('AM', 'AM'), opt('PM', 'PM'));
+  hr.value = H == null ? '' : String(H % 12 || 12); mn.value = String(M || 0); ap.value = H != null && H >= 12 ? 'PM' : 'AM';
+  const box = h('div', { class: 'tpick' }, hr, h('span', { class: 'mu' }, ':'), mn, ap);
+  const read = () => { if (!hr.value) return ''; let x = Number(hr.value) % 12; if (ap.value === 'PM') x += 12; return `${String(x).padStart(2, '0')}:${String(mn.value).padStart(2, '0')}`; };
+  [hr, mn, ap].forEach((e) => { e.addEventListener('change', () => set(read())); e.addEventListener('input', () => set(read())); });
+  box.read = read; return box;
+}
+const nowHM = () => { const n = new Date(); return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`; };
 const fieldsOf = (t) => FORMS[t].rows.flatMap((r) => (Array.isArray(r[0]) ? r : [r]));
 function extras() {
   const t = today(), n = latest('nut'), w = latest('wt'), p = latest('pre'), nv = n && D.nut[n], pv = p && D.pre[p];
@@ -484,11 +501,11 @@ function journal(id) {
 function entry(t, d) {
   const F = FORMS[t], edit = !!d, X = {}, err = h('p', { class: 'msg', role: 'alert' }), body = h('section', { class: 'card stack' });
   let date = d || today();
-  const load = () => { Object.keys(X).forEach((k) => delete X[k]); Object.assign(X, D[t][date] || {}); if (X.time) X.time = hhmm(X.time) || X.time; };
-  const inp = ([k, label, kind]) => h('label', { class: `lab${kind === 'big' ? ' big' : ''}` }, label, h('input', { class: 'f', type: kind === 'text' || kind === 'time' ? kind : 'number', inputmode: kind === 'text' || kind === 'time' ? null : 'decimal', min: kind === 'text' || kind === 'time' ? null : '0', step: kind === 'time' ? null : 'any', value: X[k] ?? '', oninput: (e) => { X[k] = e.target.value; }, onchange: (e) => { X[k] = e.target.value; } }));
+  const load = () => { Object.keys(X).forEach((k) => delete X[k]); Object.assign(X, D[t][date] || {}); if (X.time) X.time = hhmm(X.time) || X.time; else if (t === 'wt' && !D[t][date]) X.time = nowHM(); };
+  const inp = ([k, label, kind]) => kind === 'time' ? h('div', { class: 'lab' }, h('span', null, label), timePick(X[k], (v) => { X[k] = v; })) : h('label', { class: `lab${kind === 'big' ? ' big' : ''}` }, label, h('input', { class: 'f', type: kind === 'text' || kind === 'time' ? kind : 'number', inputmode: kind === 'text' || kind === 'time' ? null : 'decimal', min: kind === 'text' || kind === 'time' ? null : '0', step: kind === 'time' ? null : 'any', value: X[k] ?? '', oninput: (e) => { X[k] = e.target.value; }, onchange: (e) => { X[k] = e.target.value; } }));
   // a time field sits to the right of the date; everything else stacks below
   const tm = F.rows.find((r) => r[2] === 'time'), dateBox = h('label', { class: 'lab' }, 'Date', h('input', { type: 'date', class: 'f', value: date, onchange: (e) => { date = e.target.value; load(); draw(); } }));
-  const draw = () => body.replaceChildren(...[tm ? h('div', { class: 'm4' }, dateBox, inp(tm)) : dateBox,
+  const draw = () => body.replaceChildren(...[tm ? h('div', { class: 'm4 dt' }, dateBox, inp(tm)) : dateBox,
     D[t][date] && !edit ? h('p', { class: 'mu' }, `${fmt(date)} is already logged. Saving replaces it.`) : null,
     ...F.rows.filter((r) => r !== tm).map((r) => (Array.isArray(r[0]) ? h('div', { class: r.length === 3 ? 'm3' : 'm4' }, r.map(inp)) : inp(r)))].filter(Boolean));
   const save = () => {
@@ -522,10 +539,9 @@ function timeEdit(d, v) {
   const wrap = h('div');
   const show = () => wrap.replaceChildren(h('button', { class: 'link tbtn', onclick: change }, v.time ? `Weighed at ${clock(v.time)} · Change Time` : '+ Add Time'));
   function change() {
-    const inp = h('input', { type: 'time', class: 'f', value: hhmm(v.time), 'aria-label': `Weigh-in time ${fmt(d)}` });
-    const save = () => { const nv = { ...v }; if (inp.value) nv.time = inp.value; else delete nv.time; commit({ op: 'set', t: 'wt', d, v: nv }); flash = inp.value ? `${fmt(d)} weigh-in time set to ${clock(inp.value)}.` : `Removed the time from ${fmt(d)}.`; render(); };
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') show(); });
-    wrap.replaceChildren(h('div', { class: 'tedit' }, inp, h('button', { class: 'chip', onclick: save }, 'Save'), h('button', { class: 'link', onclick: show }, 'Cancel'))); inp.focus();
+    const inp = timePick(v.time || nowHM(), () => {}, `Weigh-in time ${fmt(d)}`);
+    const save = () => { const val = inp.read(), nv = { ...v }; if (val) nv.time = val; else delete nv.time; commit({ op: 'set', t: 'wt', d, v: nv }); flash = val ? `${fmt(d)} weigh-in time set to ${clock(val)}.` : `Removed the time from ${fmt(d)}.`; render(); };
+    wrap.replaceChildren(h('div', { class: 'tedit' }, inp, h('button', { class: 'chip', onclick: save }, 'Save'), h('button', { class: 'link', onclick: show }, 'Cancel'))); inp.querySelector('select').focus();
   }
   show(); return wrap;
 }
